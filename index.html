@@ -1452,7 +1452,7 @@
         <div class="poster-emerge-mask">
           <img id="posterImg" class="poster-img" alt="四张底片选题清单" />
         </div>
-        <div class="poster-caption">长按图片即可保存，直接发给对方</div>
+        <div class="poster-caption" id="posterSaveHint">长按图片即可保存，直接发给对方就行</div>
 
         <div class="btn-pair" style="margin-bottom:10px;">
           <button class="btn btn-ink" id="downloadPosterBtn">保存图片</button>
@@ -1563,8 +1563,8 @@
       p2: "搭子",
       per: 2,                 // default 4 topics total (2 consecutive draws per person)
       stage: "cover",         // cover | setup_p1 | handoff_to_p2_setup | setup_p2 | draw | handoff_draw | done
-      turnWho: 2,
-      firstDrawer: 2,
+      turnWho: 1,             // default: initiator (P1) draws first!
+      firstDrawer: 1,
       drawn: [],              // [{ who: 1|2, id: number }]
       secrets: [],            // [{ id, by: 1|2, tag, title, desc }]
       excluded: [],
@@ -1814,8 +1814,8 @@
         p2: obj.p2 || "搭子",
         per: obj.n === 1 ? 1 : 2,
         stage: obj.st || "draw",
-        turnWho: obj.tw === 1 ? 1 : 2,
-        firstDrawer: obj.fd === 1 ? 1 : 2,
+        turnWho: obj.tw === 2 ? 2 : 1,
+        firstDrawer: obj.fd === 2 ? 2 : 1,
         drawn: Array.isArray(obj.d) ? obj.d.map(([who, id]) => ({ who, id })) : [],
         secrets: Array.isArray(obj.sc)
           ? obj.sc.map(row => row.length === 6
@@ -1954,7 +1954,7 @@
       if (who === 1) {
         document.getElementById("envTitle").textContent = "添加自定义题";
         document.getElementById("envSub").textContent =
-          `选填，最多 3 题；抽中前对「${playerName(2)}」隐藏`;
+          `选填，最多 3 题；你抽完发给「${playerName(2)}」时，TA 有机会抽中你放的题`;
         document.getElementById("oppLockNote").classList.remove("show");
       } else {
         document.getElementById("envTitle").textContent = `「${playerName(2)}」添加自定义题`;
@@ -2003,8 +2003,18 @@
       const primaryWrap = document.getElementById("envPrimaryWrap");
       const secWrap = document.getElementById("envSecondaryWrap");
       if (who === 1) {
-        primaryWrap.innerHTML = `<button class="btn btn-ink" id="sealAndSendBtn">封好发给「${escapeHtml(playerName(2))}」先抽</button>`;
-        secWrap.innerHTML = `<button class="text-link" id="fastStartP1Btn">跳过，由我先抽 ${state.per} 题</button>`;
+        primaryWrap.innerHTML = `<button class="btn btn-ink" id="fastStartP1Btn">开始抽我的 ${state.per} 题</button>`;
+        secWrap.innerHTML = `<button class="text-link" id="sealAndSendBtn">或者先封好发给「${escapeHtml(playerName(2))}」先抽</button>`;
+
+        document.getElementById("fastStartP1Btn").addEventListener("click", () => {
+          playTone("paper");
+          state.firstDrawer = 1;
+          state.turnWho = 1;
+          state.stage = "draw";
+          redrawsLeft = 1;
+          dealBoard();
+          renderAll();
+        });
 
         document.getElementById("sealAndSendBtn").addEventListener("click", () => {
           const envVis = document.getElementById("envelopeVisual");
@@ -2018,15 +2028,6 @@
             syncHash();
             renderAll();
           }, 360);
-        });
-
-        document.getElementById("fastStartP1Btn").addEventListener("click", () => {
-          state.firstDrawer = 1;
-          state.turnWho = 1;
-          state.stage = "draw";
-          redrawsLeft = 1;
-          dealBoard();
-          renderAll();
         });
       } else {
         primaryWrap.innerHTML = `<button class="btn btn-forest" id="startDrawP2Btn">开始抽 ${state.per} 题</button>`;
@@ -2447,10 +2448,10 @@
         const prevWho = state.turnWho === 1 ? 2 : 1;
         const prevDrawn = state.drawn.filter(d => d.who === prevWho);
         const remaining = totalTarget() - state.drawn.length;
-        document.getElementById("handoffKicker").textContent = "STEP 02";
-        document.getElementById("handoffTitle").textContent = `「${playerName(prevWho)}」已抽完 ${prevDrawn.length} 题`;
+        document.getElementById("handoffKicker").textContent = "发给对方";
+        document.getElementById("handoffTitle").textContent = `「${playerName(prevWho)}」的 ${prevDrawn.length} 题已抽完`;
         document.getElementById("handoffDesc").textContent =
-          `把链接发给「${playerName(state.turnWho)}」，抽完剩下 ${remaining} 题即可自动生成清单图片。`;
+          `复制链接发给「${playerName(state.turnWho)}」，对方点开抽完剩下 ${remaining} 题后直接出清单图片，不用再回传链接。`;
 
         listEl.innerHTML = "";
         prevDrawn.forEach((entry, idx) => {
@@ -2468,6 +2469,10 @@
     // ===== Scene 5: Done & High-DPI Editorial Film Poster =====
     function renderDoneScene() {
       document.getElementById("addRoundBtn").style.display = state.per < 2 ? "inline-flex" : "none";
+      const lastEntry = state.drawn[state.drawn.length - 1];
+      const otherPlayer = lastEntry ? (lastEntry.who === 1 ? 2 : 1) : 1;
+      document.getElementById("posterSaveHint").textContent =
+        `长按图片即可保存，直接发给「${playerName(otherPlayer)}」就行`;
       generatePoster();
 
       const drawnIds = new Set(state.drawn.map(d => d.id));
@@ -2895,10 +2900,11 @@
 
     document.getElementById("copyRelayLinkBtn").addEventListener("click", () => {
       const url = buildShareUrl();
+      const remaining = totalTarget() - state.drawn.length;
       const text = state.stage === "handoff_to_p2_setup"
         ? `我弄了个拍照抽签，你点开可以先加题，然后抽 ${state.per} 题发回给我：${url}`
-        : `我这边抽完 ${state.per} 题了，点开抽剩下的 ${totalTarget() - state.drawn.length} 题：${url}`;
-      copyText(text, "接力链接已复制");
+        : `我先抽好 ${state.per} 题了，你点开抽剩下的 ${remaining} 题，抽完直接长按保存清单发我就行：${url}`;
+      copyText(text, "链接已复制，发去微信就行");
     });
 
     document.getElementById("copyCodeBtn").addEventListener("click", () => {
@@ -2936,8 +2942,8 @@
 
     function resetGame() {
       state.stage = "cover";
-      state.turnWho = 2;
-      state.firstDrawer = 2;
+      state.turnWho = 1;
+      state.firstDrawer = 1;
       state.drawn = [];
       state.secrets = [];
       pendingPick = null;
@@ -3031,7 +3037,10 @@
       } else if (state.stage === "draw" && state.drawn.length > 0) {
         const prevWho = state.turnWho === 1 ? 2 : 1;
         const remaining = totalTarget() - state.drawn.length;
-        text.innerHTML = `<strong>${escapeHtml(playerName(prevWho))}</strong> 已抽完前 ${state.drawn.length} 题，轮到 <strong>${escapeHtml(playerName(state.turnWho))}</strong> 抽剩下 ${remaining} 题。`;
+        const hiddenForMe = state.secrets.filter(s => s.by === prevWho && !state.drawn.some(d => d.id === s.id)).length;
+        text.innerHTML = hiddenForMe > 0
+          ? `<strong>${escapeHtml(playerName(prevWho))}</strong> 已抽完前 ${state.drawn.length} 题（还藏了 ${hiddenForMe} 道隐藏题），现在轮到 <strong>${escapeHtml(playerName(state.turnWho))}</strong> 抽剩下 ${remaining} 题，抽完直接出清单。`
+          : `<strong>${escapeHtml(playerName(prevWho))}</strong> 已抽完前 ${state.drawn.length} 题，轮到 <strong>${escapeHtml(playerName(state.turnWho))}</strong> 抽剩下 ${remaining} 题，抽完直接出清单。`;
         strip.classList.add("show");
       } else {
         strip.classList.remove("show");
