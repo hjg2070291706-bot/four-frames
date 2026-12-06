@@ -957,12 +957,60 @@
       padding: 22px 18px;
       margin-bottom: 16px;
     }
+    .handoff-kicker-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .cloud-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      padding: 2px 7px;
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      background: rgba(245, 239, 228, 0.7);
+    }
+    .cloud-badge.ready {
+      color: var(--forest);
+      border-color: rgba(42, 93, 78, 0.35);
+      background: var(--forest-tint);
+    }
+
+    .loading-veil {
+      position: fixed;
+      inset: 0;
+      background: rgba(245, 239, 228, 0.88);
+      backdrop-filter: blur(2px);
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-serif);
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      color: var(--ink-mid);
+    }
+    .loading-veil.show { display: flex; }
+    .loading-dot {
+      width: 18px;
+      height: 18px;
+      border: 1.8px solid var(--hairline-strong);
+      border-top-color: var(--ink);
+      border-radius: 50%;
+      animation: spinSimple 0.75s linear infinite;
+    }
+    @keyframes spinSimple { to { transform: rotate(360deg); } }
+
     .handoff-kicker {
       font-family: var(--font-mono);
       font-size: 11px;
       letter-spacing: 0.1em;
       color: var(--amber);
-      margin-bottom: 6px;
     }
     .handoff-title {
       margin: 0 0 8px;
@@ -1420,7 +1468,10 @@
       <section class="scene" id="sceneHandoff">
         <div class="handoff-sheet">
           <div class="handoff-card">
-            <div class="handoff-kicker" id="handoffKicker">STEP 01</div>
+            <div class="handoff-kicker-row">
+              <div class="handoff-kicker" id="handoffKicker">STEP 01</div>
+              <div class="cloud-badge" id="cloudStatusBadge">正在生成短链...</div>
+            </div>
             <h2 class="handoff-title" id="handoffTitle"></h2>
             <p class="handoff-desc" id="handoffDesc"></p>
             <div class="handoff-drawn-list" id="handoffDrawnList" style="display:none;"></div>
@@ -1429,8 +1480,9 @@
           <div class="btn-stack">
             <button class="btn btn-ink" id="copyRelayLinkBtn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              复制接力链接
+              复制短链接发给对方
             </button>
+            <button class="btn btn-line" id="checkCloudUpdateBtn" style="display:none;">刷新看对方是否已抽完</button>
             <button class="btn btn-line" id="continueLocalBtn">同屏由对方继续</button>
             <button class="text-link" id="copyCodeBtn">复制离线暗号</button>
           </div>
@@ -1516,12 +1568,17 @@
       </div>
       <div class="drawer-body">
         <p style="font-size:12.5px;color:var(--ink-mid);margin:0 0 10px;">
-          粘贴对方发来的接力暗号（<code>CET6-...</code>）或完整接力链接：
+          粘贴对方发来的短码（如 <code>k7m2p9</code>）、完整链接或离线暗号：
         </p>
-        <textarea id="importInput" class="line-textarea" rows="4" placeholder="粘贴暗号或链接"></textarea>
+        <textarea id="importInput" class="line-textarea" rows="4" placeholder="粘贴短码、链接或离线暗号"></textarea>
         <button class="btn btn-ink" id="confirmImportBtn">读取并继续</button>
       </div>
     </div>
+  </div>
+
+  <div class="loading-veil" id="loadingVeil">
+    <div class="loading-dot"></div>
+    <span>正在读取底片记录...</span>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1557,6 +1614,10 @@
     ASSET_IMGS.emulsion.src = "./assets/emulsion.webp";
     ASSET_IMGS.stamp.src = "./assets/stamp-secret.webp";
 
+    // ===== Supabase Free Cloud Short-Link Storage (Public RPC Only) =====
+    const CLOUD_URL = "https://dqwfzqsgmgvpnvvzejkj.supabase.co";
+    const CLOUD_KEY = "sb_publishable_sgNIdu1ZDgLgKKZgwBewmw_303mfS8I";
+
     // ===== App State =====
     let state = {
       p1: "我",
@@ -1568,8 +1629,12 @@
       drawn: [],              // [{ who: 1|2, id: number }]
       secrets: [],            // [{ id, by: 1|2, tag, title, desc }]
       excluded: [],
+      cloudCode: "",          // 6-char short code in Supabase (e.g. a7m2p9)
       sound: true
     };
+
+    let cloudSynced = false;
+    let cloudSavePromise = null;
 
     let boardCards = [];
     let pendingPick = null;   // { topic, frameLabel, developed: boolean }
@@ -1779,9 +1844,8 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
-    // ===== UTF-8 Safe Base64URL Encoding (v3) =====
-    function encodeState(overrideStage) {
-      const compact = {
+    function buildCompactPayload(overrideStage) {
+      return {
         v: 3,
         p1: state.p1,
         p2: state.p2,
@@ -1793,22 +1857,9 @@
         sc: state.secrets.map(x => [x.id, x.by, x.tag, x.title, x.desc]),
         e: state.excluded
       };
-      const bytes = new TextEncoder().encode(JSON.stringify(compact));
-      let bin = "";
-      bytes.forEach(b => (bin += String.fromCharCode(b)));
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
-    function decodeState(str) {
-      let raw = str.trim();
-      if (raw.includes("#s=")) raw = raw.split("#s=").pop().split(/[&\s]/)[0];
-      if (raw.startsWith("CET6-")) raw = raw.slice(5).trim();
-      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
-      const pad = b64 + "===".slice((b64.length + 3) % 4);
-      const bin = atob(pad);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const obj = JSON.parse(new TextDecoder().decode(bytes));
+    function parseCompactPayload(obj) {
       return {
         p1: obj.p1 || "我",
         p2: obj.p2 || "搭子",
@@ -1826,6 +1877,105 @@
       };
     }
 
+    // ===== UTF-8 Safe Base64URL Encoding (Offline Fallback) =====
+    function encodeState(overrideStage) {
+      const compact = buildCompactPayload(overrideStage);
+      const bytes = new TextEncoder().encode(JSON.stringify(compact));
+      let bin = "";
+      bytes.forEach(b => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeState(str) {
+      let raw = str.trim();
+      if (raw.includes("#s=")) raw = raw.split("#s=").pop().split(/[&\s]/)[0];
+      if (raw.startsWith("CET6-")) raw = raw.slice(5).trim();
+      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64 + "===".slice((b64.length + 3) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      return parseCompactPayload(obj);
+    }
+
+    // ===== Cloud Short-Link Helpers (Supabase RPC with Timeout Fallback) =====
+    function genShortCode() {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function fetchWithTimeout(url, options, timeoutMs = 4000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+
+    async function saveToCloud(overrideStage) {
+      if (!state.cloudCode) state.cloudCode = genShortCode();
+      const payload = buildCompactPayload(overrideStage || getTargetStageForRelay());
+      cloudSynced = false;
+      updateCloudBadge("正在生成短链...", false);
+      try {
+        const res = await fetchWithTimeout(`${CLOUD_URL}/rest/v1/rpc/upsert_roll`, {
+          method: "POST",
+          headers: {
+            "apikey": CLOUD_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ p_code: state.cloudCode, p_payload: payload })
+        }, 4200);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        cloudSynced = true;
+        updateCloudBadge(`短码 #k=${state.cloudCode}`, true);
+        try {
+          history.replaceState(null, "", "#k=" + state.cloudCode);
+        } catch (e) {}
+        return state.cloudCode;
+      } catch (e) {
+        cloudSynced = false;
+        updateCloudBadge("离线模式", false);
+        return null;
+      }
+    }
+
+    async function loadFromCloud(code) {
+      const clean = code.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (clean.length < 4 || clean.length > 12) throw new Error("invalid code");
+      const res = await fetchWithTimeout(`${CLOUD_URL}/rest/v1/rpc/get_roll`, {
+        method: "POST",
+        headers: {
+          "apikey": CLOUD_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ p_code: clean })
+      }, 6000);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data) throw new Error("not found");
+      const parsed = parseCompactPayload(data);
+      parsed.cloudCode = clean;
+      return parsed;
+    }
+
+    function updateCloudBadge(text, isReady) {
+      const badge = document.getElementById("cloudStatusBadge");
+      const checkBtn = document.getElementById("checkCloudUpdateBtn");
+      if (badge) {
+        badge.textContent = text;
+        badge.classList.toggle("ready", Boolean(isReady));
+      }
+      if (checkBtn) {
+        checkBtn.style.display = isReady ? "inline-flex" : "none";
+      }
+    }
+
+    function setLoadingVeil(show) {
+      document.getElementById("loadingVeil").classList.toggle("show", Boolean(show));
+    }
+
     function getTargetStageForRelay() {
       if (state.stage === "handoff_to_p2_setup") return "setup_p2";
       if (state.stage === "handoff_draw") return "draw";
@@ -1833,12 +1983,20 @@
     }
 
     function buildShareUrl() {
-      return window.location.href.split("#")[0] + "#s=" + encodeState(getTargetStageForRelay());
+      const base = window.location.href.split("#")[0].split("?")[0];
+      if (cloudSynced && state.cloudCode) {
+        return base + "#k=" + state.cloudCode;
+      }
+      return base + "#s=" + encodeState(getTargetStageForRelay());
     }
 
     function syncHash() {
       try {
-        history.replaceState(null, "", "#s=" + encodeState());
+        if (cloudSynced && state.cloudCode) {
+          history.replaceState(null, "", "#k=" + state.cloudCode);
+        } else {
+          history.replaceState(null, "", "#s=" + encodeState());
+        }
       } catch (e) {}
     }
 
@@ -2026,6 +2184,7 @@
             state.turnWho = 2;
             state.stage = "handoff_to_p2_setup";
             syncHash();
+            cloudSavePromise = saveToCloud("setup_p2");
             renderAll();
           }, 360);
         });
@@ -2414,6 +2573,7 @@
       if (state.drawn.length >= totalTarget()) {
         state.stage = "done";
         syncHash();
+        cloudSavePromise = saveToCloud("done");
         burstConfetti(48);
         renderAll(true);
       } else if (myCount < state.per) {
@@ -2426,6 +2586,7 @@
         state.turnWho = who === 1 ? 2 : 1;
         state.stage = "handoff_draw";
         syncHash();
+        cloudSavePromise = saveToCloud("draw");
         renderAll(true);
       }
     }
@@ -2898,13 +3059,36 @@
       renderAll();
     });
 
-    document.getElementById("copyRelayLinkBtn").addEventListener("click", () => {
+    document.getElementById("copyRelayLinkBtn").addEventListener("click", async () => {
+      if (!cloudSynced && cloudSavePromise) {
+        await cloudSavePromise;
+      } else if (!cloudSynced) {
+        await saveToCloud(getTargetStageForRelay());
+      }
       const url = buildShareUrl();
       const remaining = totalTarget() - state.drawn.length;
       const text = state.stage === "handoff_to_p2_setup"
         ? `我弄了个拍照抽签，你点开可以先加题，然后抽 ${state.per} 题发回给我：${url}`
         : `我先抽好 ${state.per} 题了，你点开抽剩下的 ${remaining} 题，抽完直接长按保存清单发我就行：${url}`;
-      copyText(text, "链接已复制，发去微信就行");
+      copyText(text, cloudSynced ? "短链接已复制，发去微信就行" : "链接已复制（离线备用模式）");
+    });
+
+    document.getElementById("checkCloudUpdateBtn").addEventListener("click", async () => {
+      if (!state.cloudCode) return;
+      setLoadingVeil(true);
+      try {
+        const latest = await loadFromCloud(state.cloudCode);
+        if (latest.stage === "done" || latest.drawn.length > state.drawn.length) {
+          applyImportedState(latest);
+          showToast("已同步对方最新抽签结果");
+        } else {
+          showToast("对方还没抽完，过会儿再刷新看看");
+        }
+      } catch (e) {
+        showToast("暂时没连上云端，请稍后再试");
+      } finally {
+        setLoadingVeil(false);
+      }
     });
 
     document.getElementById("copyCodeBtn").addEventListener("click", () => {
@@ -2920,8 +3104,9 @@
       showToast("正在保存图片（微信内也可长按保存）");
     });
 
-    document.getElementById("copyResultLinkBtn").addEventListener("click", () => {
-      copyText(`四张底片的选题都抽好了，点开看清单：${buildShareUrl()}`, "结果链接已复制");
+    document.getElementById("copyResultLinkBtn").addEventListener("click", async () => {
+      if (!cloudSynced) await saveToCloud("done");
+      copyText(`四张底片的选题都抽好了，点开看清单：${buildShareUrl()}`, cloudSynced ? "结果短链接已复制" : "结果链接已复制");
     });
 
     document.getElementById("addRoundBtn").addEventListener("click", () => {
@@ -2946,6 +3131,9 @@
       state.firstDrawer = 1;
       state.drawn = [];
       state.secrets = [];
+      state.cloudCode = "";
+      cloudSynced = false;
+      cloudSavePromise = null;
       pendingPick = null;
       redrawsLeft = 1;
       document.getElementById("relayStrip").classList.remove("show");
@@ -2994,9 +3182,25 @@
       if (e.target.id === "importModal") e.target.classList.remove("open");
     });
 
-    document.getElementById("confirmImportBtn").addEventListener("click", () => {
-      const val = document.getElementById("importInput").value;
-      if (!val.trim()) return;
+    document.getElementById("confirmImportBtn").addEventListener("click", async () => {
+      const val = document.getElementById("importInput").value.trim();
+      if (!val) return;
+      // Support short code (#k=xxxxxx or bare 6-char code) OR offline #s= / CET6- code
+      const kMatch = val.match(/#k=([a-zA-Z0-9]{4,12})/) || (/^[a-zA-Z0-9]{4,12}$/.test(val) ? [null, val] : null);
+      if (kMatch) {
+        setLoadingVeil(true);
+        try {
+          const imported = await loadFromCloud(kMatch[1]);
+          applyImportedState(imported);
+          document.getElementById("importModal").classList.remove("open");
+          showToast("云端进度已同步");
+        } catch (e) {
+          showToast("没找到该短码或网络较慢，请检查后再试");
+        } finally {
+          setLoadingVeil(false);
+        }
+        return;
+      }
       try {
         applyImportedState(decodeState(val));
         document.getElementById("importModal").classList.remove("open");
@@ -3020,6 +3224,10 @@
       state.drawn = imported.drawn;
       state.secrets = imported.secrets;
       state.excluded = imported.excluded;
+      if (imported.cloudCode) {
+        state.cloudCode = imported.cloudCode;
+        cloudSynced = true;
+      }
       pendingPick = null;
       redrawsLeft = 1;
 
@@ -3050,10 +3258,27 @@
       renderAll(true);
     }
 
-    function loadFromHash() {
-      if (location.hash && location.hash.includes("s=")) {
+    async function loadFromHash() {
+      const h = location.hash || "";
+      if (h.includes("k=")) {
+        const code = h.split("k=").pop().split(/[&\s]/)[0];
+        if (code) {
+          setLoadingVeil(true);
+          try {
+            const imported = await loadFromCloud(code);
+            applyImportedState(imported);
+            return true;
+          } catch (e) {
+            console.warn("Cloud load failed", e);
+            showToast("读取云端记录失败，请稍后刷新重试");
+          } finally {
+            setLoadingVeil(false);
+          }
+        }
+      }
+      if (h.includes("s=")) {
         try {
-          applyImportedState(decodeState(location.hash));
+          applyImportedState(decodeState(h));
           return true;
         } catch (e) {
           console.warn("Hash parse failed", e);
@@ -3064,8 +3289,9 @@
 
     window.addEventListener("hashchange", () => { loadFromHash(); });
 
-    (function init() {
-      if (!loadFromHash()) {
+    (async function init() {
+      const loaded = await loadFromHash();
+      if (!loaded) {
         renderAll();
       }
     })();
