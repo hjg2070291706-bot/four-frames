@@ -1,0 +1,3065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>四张底片</title>
+  <style>
+    :root {
+      --paper: #F5EFE4;
+      --paper-deep: #EAE0CF;
+      --paper-card: #FCF9F2;
+      --ink: #1C1E1C;
+      --ink-mid: #4B4E4A;
+      --ink-soft: #7E7F79;
+      --hairline: rgba(28, 30, 28, 0.16);
+      --hairline-strong: rgba(28, 30, 28, 0.34);
+      --tray: #252420;
+      --tray-border: #3B3933;
+      --amber: #C45628;
+      --amber-dark: #A1421B;
+      --amber-tint: rgba(196, 86, 40, 0.10);
+      --forest: #2A5D4E;
+      --forest-dark: #1F483B;
+      --forest-tint: rgba(42, 93, 78, 0.10);
+      --gold: #C8AD72;
+      --crimson: #B33829;
+      --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--paper);
+      background-image: url('./assets/bg-paper.webp');
+      background-size: 420px 420px;
+      background-repeat: repeat;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .page-frame {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 16px 20px 42px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ===== Top Editorial Masthead (Concept A) ===== */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline-strong);
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .masthead-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      color: var(--ink-mid);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .masthead-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .frame-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 1px solid var(--ink);
+      border-radius: 5px;
+      background: rgba(252, 249, 242, 0.72);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.15s;
+    }
+    .frame-pill:hover { background: var(--paper-card); }
+    .frame-pill:active { transform: scale(0.96); }
+
+    .frame-pill-num {
+      display: inline-block;
+      transition: transform 0.35s var(--ease-spring);
+    }
+    .frame-pill-num.bump {
+      animation: odometerBump 0.42s var(--ease-spring);
+    }
+    @keyframes odometerBump {
+      0% { transform: translateY(7px); opacity: 0.2; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .icon-quiet {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 5px;
+      background: rgba(252, 249, 242, 0.55);
+      color: var(--ink-mid);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+      padding: 0;
+    }
+    .icon-quiet:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--paper-card);
+    }
+
+    /* Relay Notice Strip */
+    .relay-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      margin-bottom: 16px;
+      background: var(--tray);
+      color: #F2EBD9;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      animation: sceneEnter 0.4s var(--ease-out);
+    }
+    .relay-strip.show { display: flex; }
+    .relay-strip strong { color: #E8C784; font-weight: 600; }
+    .relay-strip-close {
+      border: none;
+      background: transparent;
+      color: rgba(242, 235, 217, 0.65);
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+    }
+    .relay-strip-close:hover { color: #FFF; }
+
+    /* ===== Scene Container & Transitions ===== */
+    .stage-host {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .scene {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+    .scene.active {
+      display: flex;
+      animation: sceneEnter 0.46s var(--ease-out);
+    }
+    @keyframes sceneEnter {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Editorial Headings */
+    .editorial-head {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .editorial-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .editorial-title.sm {
+      font-size: 24px;
+      letter-spacing: 0.06em;
+    }
+    .editorial-sub {
+      margin: 7px 0 0;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--ink-mid);
+    }
+
+    /* ===== Scene 1: Cover ===== */
+    .cover-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6px 0 12px;
+    }
+
+    .hero-prop-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 14px auto 26px;
+      width: 100%;
+      max-width: 310px;
+    }
+    .hero-prop-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 18px 22px rgba(28, 30, 28, 0.16));
+      animation: heroFloat 5.6s ease-in-out infinite;
+      user-select: none;
+      pointer-events: none;
+    }
+    @keyframes heroFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .bookplate-sign {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 0 4px 18px;
+      padding: 14px 16px;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: rgba(252, 249, 242, 0.52);
+    }
+
+    .sign-field {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border-bottom: 1px solid var(--hairline-strong);
+      padding-bottom: 5px;
+      transition: border-color 0.2s;
+    }
+    .sign-field:focus-within { border-color: var(--ink); }
+
+    .dot-mark {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-mark.p1 { background: var(--amber); }
+    .dot-mark.p2 { background: var(--forest); }
+
+    .sign-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      font-family: var(--font-sans);
+    }
+    .sign-input::placeholder { color: var(--ink-soft); font-weight: 400; }
+
+    .sign-cross {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    .mode-switch-row {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 4px 2px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      position: relative;
+      font-family: var(--font-sans);
+      transition: color 0.18s;
+    }
+    .mode-tab.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .mode-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 1.5px;
+      background: var(--ink);
+    }
+
+    /* ===== Buttons (Letterpress Editorial Style) ===== */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-pair {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-pair .btn {
+      min-width: 0;
+      padding: 12px 10px;
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 13px 16px;
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      transition: transform 0.14s var(--ease-out), background 0.18s, border-color 0.18s, opacity 0.18s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98) translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-ink {
+      background: var(--ink);
+      color: #F7F2E8;
+      box-shadow: 0 6px 16px rgba(28, 30, 28, 0.14);
+    }
+    .btn-ink:hover:not(:disabled) { background: #2D302D; }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #FFFBF4;
+      box-shadow: 0 6px 16px rgba(196, 86, 40, 0.22);
+    }
+    .btn-amber:hover:not(:disabled) { background: var(--amber-dark); }
+
+    .btn-forest {
+      background: var(--forest);
+      color: #F7FBF9;
+      box-shadow: 0 6px 16px rgba(42, 93, 78, 0.22);
+    }
+    .btn-forest:hover:not(:disabled) { background: var(--forest-dark); }
+
+    .btn-line {
+      background: rgba(252, 249, 242, 0.65);
+      color: var(--ink);
+      border-color: var(--hairline-strong);
+    }
+    .btn-line:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: var(--paper-card);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+    }
+
+    .text-link {
+      border: none;
+      background: transparent;
+      color: var(--ink-mid);
+      font-size: 12.5px;
+      padding: 6px 8px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: rgba(28, 30, 28, 0.35);
+      font-family: var(--font-sans);
+      transition: color 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin: 0 auto;
+    }
+    .text-link:hover { color: var(--ink); }
+
+    /* ===== Scene 2: Secret Envelope ===== */
+    .envelope-visual-wrap {
+      position: relative;
+      width: 218px;
+      margin: 2px auto 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .envelope-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 12px 18px rgba(28, 30, 28, 0.13));
+      transition: transform 0.38s var(--ease-spring);
+    }
+    .envelope-visual-wrap.tuck .envelope-img {
+      animation: envelopeTuck 0.52s var(--ease-spring);
+    }
+    @keyframes envelopeTuck {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.045) translateY(3px); }
+      100% { transform: scale(1); }
+    }
+    .envelope-visual-wrap.sealing .envelope-img {
+      animation: envelopeSeal 0.45s var(--ease-out) forwards;
+    }
+    @keyframes envelopeSeal {
+      0% { transform: scale(1) translateY(0); opacity: 1; }
+      55% { transform: scale(0.95) translateY(4px); opacity: 1; }
+      100% { transform: scale(0.9) translateY(-18px); opacity: 0.2; }
+    }
+
+    /* Animated slip dropping into envelope */
+    .paper-slip-fly {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 126px;
+      padding: 6px 8px;
+      background: #FFFDF8;
+      border: 1px solid rgba(28, 30, 28, 0.2);
+      border-radius: 3px;
+      font-size: 10.5px;
+      color: var(--ink-mid);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transform: translate(-50%, -18px);
+      opacity: 0;
+      z-index: 1;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    .paper-slip-fly.drop {
+      animation: slipInsert 0.55s var(--ease-out);
+    }
+    @keyframes slipInsert {
+      0% { opacity: 0; transform: translate(-50%, -26px) scale(0.98); }
+      25% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, 34px) scale(0.86); }
+    }
+
+    .envelope-count-tag {
+      position: absolute;
+      right: -10px;
+      bottom: 8px;
+      z-index: 3;
+      background: var(--ink);
+      color: #F5EFE4;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      display: none;
+    }
+    .envelope-count-tag.show {
+      display: inline-block;
+      animation: odometerBump 0.35s var(--ease-spring);
+    }
+
+    .opp-lock-note {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-mid);
+      background: rgba(28, 30, 28, 0.06);
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 5px;
+      padding: 7px 10px;
+      margin-bottom: 12px;
+    }
+    .opp-lock-note.show { display: flex; }
+
+    .paper-form {
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      padding: 13px;
+      background: rgba(252, 249, 242, 0.72);
+      margin-bottom: 12px;
+    }
+
+    .idea-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .idea-tag {
+      border: 1px solid var(--hairline);
+      background: rgba(245, 239, 228, 0.7);
+      color: var(--ink-mid);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: border-color 0.16s, color 0.16s, background 0.16s;
+    }
+    .idea-tag:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--paper-card);
+    }
+
+    .line-input, .line-textarea {
+      width: 100%;
+      border: 1px solid var(--hairline);
+      background: #FFFDF8;
+      border-radius: 4px;
+      padding: 9px 10px;
+      font-size: 13px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      outline: none;
+      margin-bottom: 8px;
+      transition: border-color 0.18s;
+    }
+    .line-input:focus, .line-textarea:focus { border-color: var(--ink); }
+
+    .planted-slips {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .planted-slip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      background: #FFFDF8;
+      border: 1px solid var(--hairline);
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
+      font-size: 12.5px;
+      animation: sceneEnter 0.3s var(--ease-out);
+    }
+    .planted-slip strong { display: block; color: var(--ink); font-weight: 600; }
+    .planted-slip span { font-size: 11.5px; color: var(--ink-soft); }
+
+    /* ===== Scene 3: 3x3 Film Blind Pouch Tray (Concept A) ===== */
+    .deck-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .deck-turn-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .deck-sub {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .deck-step-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-mid);
+      padding: 3px 8px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    /* Dark chamfered tray matching Concept A */
+    .film-tray {
+      background: var(--tray);
+      border: 1px solid var(--tray-border);
+      border-radius: 10px;
+      clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
+      padding: 15px 13px 16px;
+      box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.42), 0 14px 28px rgba(28, 30, 28, 0.16);
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .pouch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 9px;
+    }
+
+    .pouch-item {
+      position: relative;
+      aspect-ratio: 380 / 500;
+      cursor: pointer;
+      user-select: none;
+      opacity: 0;
+      transform: translateY(14px) scale(0.95);
+      transition: transform 0.34s var(--ease-out), opacity 0.28s ease, filter 0.25s ease;
+    }
+    .pouch-item.dealt {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .pouch-item.dealt:hover:not(.locked) {
+      transform: translateY(-5px) scale(1.025);
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.52));
+      z-index: 4;
+    }
+    .pouch-item.dealt:active:not(.locked) {
+      transform: translateY(-1px) scale(0.97);
+    }
+
+    /* Real Gather-to-Center Shuffle Motion */
+    .pouch-item.gathering {
+      transition: transform 0.26s var(--ease-out);
+      transform: translate(var(--gx, 0px), var(--gy, 0px)) rotate(var(--gr, 0deg)) scale(0.88);
+      z-index: 3;
+    }
+
+    /* Roulette Spotlight */
+    .pouch-item.roulette-hit {
+      transform: translateY(-6px) scale(1.05);
+      filter: drop-shadow(0 0 12px rgba(200, 173, 114, 0.72));
+      z-index: 6;
+    }
+    .pouch-item.roulette-hit .pouch-code {
+      color: #FFF3D1;
+      text-shadow: 0 0 12px rgba(232, 199, 132, 0.8);
+    }
+
+    /* Tear-open selected pouch */
+    .pouch-item.tearing {
+      transform: scale(1.1) translateY(-10px);
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.65));
+      z-index: 10;
+      transition: transform 0.38s var(--ease-out), opacity 0.34s ease;
+    }
+    .pouch-item.dimmed {
+      opacity: 0.25;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .pouch-img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      pointer-events: none;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.38));
+    }
+
+    .pouch-code {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #EFE6D4;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: color 0.16s, text-shadow 0.16s;
+    }
+
+    /* Tear-line sheen flash on pick */
+    .pouch-tear-flash {
+      position: absolute;
+      top: 10%;
+      left: 6%;
+      right: 6%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #F5E0AC, transparent);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pouch-item.tearing .pouch-tear-flash {
+      animation: tearLine 0.36s ease-out forwards;
+    }
+    @keyframes tearLine {
+      0% { opacity: 0; transform: scaleX(0.1); }
+      45% { opacity: 1; transform: scaleX(1); }
+      100% { opacity: 0; transform: scaleX(1.05); }
+    }
+
+    /* ===== Scene 4: Full-Focus Polaroid Scratch-to-Develop ===== */
+    .polaroid-scene-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0 8px;
+    }
+
+    .polaroid-card {
+      width: 100%;
+      max-width: 332px;
+      background: #FFFDF9;
+      border: 1px solid rgba(28, 30, 28, 0.12);
+      border-radius: 3px;
+      padding: 14px 14px 18px;
+      box-shadow:
+        0 20px 38px rgba(28, 30, 28, 0.16),
+        0 4px 10px rgba(28, 30, 28, 0.08);
+      transform: rotate(-0.8deg);
+      transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+      animation: polaroidEject 0.56s var(--ease-out);
+      position: relative;
+    }
+    @keyframes polaroidEject {
+      0% { opacity: 0; transform: translateY(38px) scale(0.93) rotate(-2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(-0.8deg); }
+    }
+    .polaroid-card.developed {
+      transform: rotate(0deg);
+      box-shadow:
+        0 22px 42px rgba(28, 30, 28, 0.14),
+        0 2px 8px rgba(28, 30, 28, 0.06);
+    }
+    .polaroid-card.stamp-recoil {
+      animation: frameRecoil 0.24s ease-out;
+    }
+    @keyframes frameRecoil {
+      0% { transform: scale(1) rotate(0deg); }
+      40% { transform: scale(0.985) translateY(2px) rotate(-0.4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .polaroid-photo-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 0.94;
+      background-color: #F7F1E5;
+      background-image: url('./assets/bg-paper.webp');
+      background-size: 320px 320px;
+      border: 1px solid rgba(28, 30, 28, 0.09);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px 18px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .polaroid-under {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      filter: blur(2.2px) sepia(0.28);
+      transition: filter 0.7s var(--ease-out);
+    }
+    .polaroid-card.developed .polaroid-under {
+      filter: blur(0) sepia(0);
+    }
+
+    .polaroid-cat {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .polaroid-title {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    .polaroid-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-mid);
+      line-height: 1.65;
+    }
+    .polaroid-secret-by {
+      display: none;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--crimson);
+      letter-spacing: 0.04em;
+    }
+    .polaroid-secret-by.show { display: block; }
+
+    /* Banana transparent crimson rubber stamp */
+    .stamp-img {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      width: 96px;
+      height: auto;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(2.1) rotate(-14deg);
+    }
+    .stamp-img.slammed {
+      animation: realStampSlam 0.44s var(--ease-spring) forwards;
+    }
+    @keyframes realStampSlam {
+      0% { opacity: 0; transform: scale(2.2) rotate(-16deg); }
+      65% { opacity: 0.96; transform: scale(0.95) rotate(-5deg); }
+      100% { opacity: 0.92; transform: scale(1) rotate(-6deg); }
+    }
+
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      cursor: crosshair;
+      touch-action: none;
+      transition: opacity 0.55s ease;
+    }
+    #scratchCanvas.cleared {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .exposure-wash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 248, 232, 0.95) 0%, rgba(232, 186, 114, 0.5) 100%);
+      z-index: 4;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .exposure-wash.flash {
+      animation: exposureSweep 0.65s ease-out;
+    }
+    @keyframes exposureSweep {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
+    .polaroid-chin {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+    }
+    .polaroid-chin-left {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      letter-spacing: 0.06em;
+    }
+    .polaroid-chin-right {
+      font-size: 12px;
+      color: var(--ink-mid);
+      font-weight: 500;
+    }
+
+    .develop-bar-track {
+      width: 100%;
+      height: 2px;
+      background: var(--hairline);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .develop-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--amber);
+      transition: width 0.14s ease-out;
+    }
+
+    .polaroid-actions {
+      width: 100%;
+      max-width: 332px;
+      margin-top: 18px;
+    }
+
+    /* ===== Scene 4.5: Handoff Sheet ===== */
+    .handoff-sheet {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10px 0;
+    }
+    .handoff-card {
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      background: rgba(252, 249, 242, 0.76);
+      padding: 22px 18px;
+      margin-bottom: 16px;
+    }
+    .handoff-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+    .handoff-title {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .handoff-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-mid);
+      line-height: 1.65;
+    }
+    .handoff-drawn-list {
+      margin: 14px 0 0;
+      padding: 12px 0 0;
+      border-top: 1px dashed var(--hairline-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .handoff-drawn-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .handoff-drawn-row code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .local-tip {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 5px;
+      font-size: 11.5px;
+      color: var(--ink-mid);
+      line-height: 1.55;
+      background: rgba(252, 249, 242, 0.55);
+    }
+    .local-tip.show { display: block; }
+
+    /* ===== Scene 5: Final Film Contact Sheet Poster ===== */
+    .poster-slot-bar {
+      width: 100%;
+      height: 8px;
+      background: #1C1E1C;
+      border-radius: 4px;
+      margin-bottom: -4px;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    }
+    .poster-emerge-mask {
+      overflow: hidden;
+      padding: 8px 6px 14px;
+      margin-bottom: 10px;
+    }
+    .poster-img {
+      width: 100%;
+      max-width: 396px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 6px;
+      box-shadow: 0 18px 36px rgba(28, 30, 28, 0.18);
+      animation: posterPrintOut 0.85s var(--ease-out);
+    }
+    @keyframes posterPrintOut {
+      from { transform: translateY(-28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .poster-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+
+    .undrawn-vault {
+      display: none;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--hairline-strong);
+    }
+    .undrawn-vault.show { display: block; }
+    .undrawn-list {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .undrawn-list.open { display: flex; }
+
+    /* ===== Slide-Over Drawer (Progress & Pool) ===== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 20, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 82vh;
+      background-color: var(--paper);
+      background-image: url('./assets/bg-paper.webp');
+      background-size: 360px 360px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
+      animation: drawerUp 0.3s var(--ease-out);
+    }
+    @keyframes drawerUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--hairline-strong);
+      margin-bottom: 12px;
+    }
+    .drawer-tabs {
+      display: flex;
+      gap: 16px;
+    }
+    .drawer-tab {
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      cursor: pointer;
+      position: relative;
+    }
+    .drawer-tab.active { color: var(--ink); }
+    .drawer-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 1.5px;
+      background: var(--ink);
+    }
+
+    .drawer-body {
+      overflow-y: auto;
+      flex: 1;
+      padding-right: 2px;
+    }
+
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .slot-row {
+      padding: 11px 12px;
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 5px;
+      background: rgba(252, 249, 242, 0.55);
+    }
+    .slot-row.filled {
+      border-style: solid;
+      border-color: var(--hairline-strong);
+      background: #FFFDF8;
+    }
+    .slot-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+    .slot-row-who {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--amber);
+    }
+    .slot-row-who.p2 { color: var(--forest); }
+    .slot-row-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .slot-row-desc {
+      font-size: 12px;
+      color: var(--ink-mid);
+      margin-top: 2px;
+    }
+    .slot-row-secret {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: var(--crimson);
+      border: 1px solid rgba(179, 56, 41, 0.45);
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    .pool-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .pool-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid var(--hairline);
+      border-radius: 5px;
+      background: #FFFDF8;
+    }
+    .pool-row.excluded { opacity: 0.45; }
+    .pool-row.locked {
+      background: var(--tray);
+      border-color: var(--tray-border);
+      color: #F2EBD9;
+    }
+    .pool-row input[type="checkbox"] {
+      margin-top: 3px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+    .pool-row-title { font-size: 13px; font-weight: 600; }
+    .pool-row-desc { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+    .pool-row.locked .pool-row-desc { color: rgba(242, 235, 217, 0.65); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #F5EFE4;
+      padding: 9px 16px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s var(--ease-out);
+      z-index: 1000;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 375px) {
+      .page-frame { padding: 14px 15px 36px; }
+      .editorial-title { font-size: 26px; }
+      .pouch-code { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="page-frame">
+    <!-- Minimalist Top Masthead (Concept A) -->
+    <header class="masthead">
+      <div class="masthead-code">ROLL 06 // ISO 400 · 35MM</div>
+      <div class="masthead-right">
+        <button class="frame-pill" id="openDrawerBtn" title="查看任务单与题库">
+          <span class="frame-pill-num" id="progressPillText">00 / 04</span>
+        </button>
+        <button class="icon-quiet" id="soundToggle" title="音效开关" aria-label="音效开关">
+          <svg id="soundIconOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="soundIconOff" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Incoming Relay Strip -->
+    <div class="relay-strip" id="relayStrip">
+      <div id="relayStripText"></div>
+      <button class="relay-strip-close" id="closeRelayStrip" aria-label="关闭">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <main class="stage-host">
+      <!-- ===== SCENE 1: COVER ===== -->
+      <section class="scene active" id="sceneCover">
+        <div class="cover-body">
+          <div class="editorial-head">
+            <h1 class="editorial-title" id="coverMainTitle">四张底片</h1>
+            <p class="editorial-sub" id="coverSubTitle">各抽两题，晚上交换</p>
+          </div>
+
+          <div class="hero-prop-stage">
+            <img src="./assets/hero-filmbox.webp" alt="35mm 胶卷盒与胶卷罐" class="hero-prop-img" />
+          </div>
+
+          <div class="bookplate-sign">
+            <div class="sign-field">
+              <span class="dot-mark p1"></span>
+              <input id="p1Input" class="sign-input" type="text" maxlength="10" value="我" placeholder="你的称呼" />
+            </div>
+            <span class="sign-cross">×</span>
+            <div class="sign-field">
+              <span class="dot-mark p2"></span>
+              <input id="p2Input" class="sign-input" type="text" maxlength="10" value="搭子" placeholder="对方称呼" />
+            </div>
+          </div>
+
+          <div class="mode-switch-row" id="modeSwitchRow">
+            <button class="mode-tab active" data-per="2">4 题（各抽 2 题）</button>
+            <button class="mode-tab" data-per="1">2 题（各抽 1 题）</button>
+          </div>
+
+          <div class="btn-stack">
+            <button class="btn btn-ink" id="enterEnvelopeBtn">开始抽签</button>
+            <button class="text-link" id="coverImportBtn">我有对方发来的接力暗号</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCENE 2: SECRET ENVELOPE ===== -->
+      <section class="scene" id="sceneEnvelope">
+        <div class="editorial-head" style="margin-bottom:10px;">
+          <h2 class="editorial-title sm" id="envTitle">添加自定义题</h2>
+          <p class="editorial-sub" id="envSub">选填，最多 3 题；抽中前对对方隐藏</p>
+        </div>
+
+        <div class="opp-lock-note" id="oppLockNote">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="oppLockText"></span>
+        </div>
+
+        <div class="envelope-visual-wrap" id="envelopeVisual">
+          <div class="paper-slip-fly" id="paperSlipFly"></div>
+          <img src="./assets/secret-envelope.webp" alt="纸质信封" class="envelope-img" />
+          <span class="envelope-count-tag" id="envCountTag">已放入 0 题</span>
+        </div>
+
+        <div class="paper-form">
+          <div class="idea-row">
+            <button class="idea-tag" data-t="傍晚窗外的颜色" data-d="随手拍下你那边傍晚的天空或窗外风景">傍晚窗外</button>
+            <button class="idea-tag" data-t="今天买到的小物件" data-d="顺路买的一杯饮料、零食或有意思的小东西">顺路小物件</button>
+            <button class="idea-tag" data-t="今天最放松的一刻" data-d="考完试最惬意、最放松的一个画面">放松的一刻</button>
+          </div>
+          <input id="secretTitleInput" class="line-input" type="text" maxlength="22" placeholder="写一道你想加入题库的题目（选填）" />
+          <textarea id="secretDescInput" class="line-textarea" rows="2" maxlength="68" placeholder="补充一句简短说明（选填）"></textarea>
+          <button class="btn btn-line btn-sm" id="plantSecretBtn">放入信封</button>
+        </div>
+
+        <div class="planted-slips" id="plantedSlips"></div>
+
+        <div class="btn-stack" id="envPrimaryWrap"></div>
+        <div style="text-align:center;margin-top:6px;" id="envSecondaryWrap"></div>
+      </section>
+
+      <!-- ===== SCENE 3: 3x3 FILM BLIND POUCH TRAY ===== -->
+      <section class="scene" id="sceneDeck">
+        <div class="deck-head">
+          <div>
+            <div class="deck-turn-label">
+              <span class="dot-mark p1" id="deckTurnDot"></span>
+              <span id="deckTurnTitle">「搭子」抽签</span>
+            </div>
+            <div class="deck-sub" id="deckTurnSub">点一张翻开，或随机抽取</div>
+          </div>
+          <div class="deck-step-badge" id="deckStepBadge">第 1 / 2 题</div>
+        </div>
+
+        <div class="film-tray">
+          <div class="pouch-grid" id="pouchGrid"></div>
+        </div>
+
+        <div class="btn-pair">
+          <button class="btn btn-line" id="shuffleBtn" style="flex:0.85;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            洗牌
+          </button>
+          <button class="btn btn-ink" id="randomPickBtn" style="flex:1.45;">随机抽一张</button>
+        </div>
+      </section>
+
+      <!-- ===== SCENE 4: POLAROID DARKROOM DEVELOP ===== -->
+      <section class="scene" id="scenePolaroid">
+        <div class="polaroid-scene-wrap">
+          <div class="polaroid-card" id="polaroidCard">
+            <div class="polaroid-photo-box" id="polaroidPhotoBox">
+              <div class="polaroid-under">
+                <div class="polaroid-cat" id="polaroidCat">DAILY FRAME</div>
+                <h2 class="polaroid-title" id="polaroidTitle"></h2>
+                <p class="polaroid-desc" id="polaroidDesc"></p>
+                <div class="polaroid-secret-by" id="polaroidSecretBy"></div>
+              </div>
+              <img src="./assets/stamp-secret.webp" alt="私藏题" class="stamp-img" id="secretStampImg" />
+              <canvas id="scratchCanvas"></canvas>
+              <div class="exposure-wash" id="exposureWash"></div>
+            </div>
+
+            <div class="polaroid-chin">
+              <span class="polaroid-chin-left" id="polaroidFrameMeta">FRAME 01A</span>
+              <span class="polaroid-chin-right" id="developStatusText">擦拭显影</span>
+            </div>
+            <div class="develop-bar-track">
+              <div class="develop-bar-fill" id="developBarFill"></div>
+            </div>
+          </div>
+
+          <div class="polaroid-actions">
+            <div id="scratchingActions" style="text-align:center;">
+              <button class="text-link" id="quickDevelopBtn">直接显影</button>
+            </div>
+            <div id="developedActions" style="display:none;">
+              <div class="btn-pair">
+                <button class="btn btn-line" id="redrawBtn">换一张 (1次)</button>
+                <button class="btn btn-ink" id="lockBtn">确认</button>
+              </div>
+              <div id="noRedrawHint" style="display:none;text-align:center;font-size:12px;color:var(--ink-soft);margin-top:8px;">
+                本轮换牌机会已用完，确认后继续
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCENE 4.5: HANDOFF ===== -->
+      <section class="scene" id="sceneHandoff">
+        <div class="handoff-sheet">
+          <div class="handoff-card">
+            <div class="handoff-kicker" id="handoffKicker">STEP 01</div>
+            <h2 class="handoff-title" id="handoffTitle"></h2>
+            <p class="handoff-desc" id="handoffDesc"></p>
+            <div class="handoff-drawn-list" id="handoffDrawnList" style="display:none;"></div>
+          </div>
+
+          <div class="btn-stack">
+            <button class="btn btn-ink" id="copyRelayLinkBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              复制接力链接
+            </button>
+            <button class="btn btn-line" id="continueLocalBtn">同屏由对方继续</button>
+            <button class="text-link" id="copyCodeBtn">复制离线暗号</button>
+          </div>
+
+          <div class="local-tip" id="localFileTip">
+            当前为本地文件预览（<code>file://</code>）。上传到 GitHub Pages 后即可获得微信直接点开的专属链接；本地测试可点上方「同屏由对方继续」。
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCENE 5: FINAL FILM POSTER ===== -->
+      <section class="scene" id="sceneDone">
+        <div class="editorial-head" style="margin-bottom:12px;">
+          <h2 class="editorial-title sm">选题已确定</h2>
+          <p class="editorial-sub">白天各自拍摄，晚上交换</p>
+        </div>
+
+        <div class="poster-slot-bar"></div>
+        <div class="poster-emerge-mask">
+          <img id="posterImg" class="poster-img" alt="四张底片选题清单" />
+        </div>
+        <div class="poster-caption">长按图片即可保存，直接发给对方</div>
+
+        <div class="btn-pair" style="margin-bottom:10px;">
+          <button class="btn btn-ink" id="downloadPosterBtn">保存图片</button>
+          <button class="btn btn-line" id="copyResultLinkBtn">复制结果链接</button>
+        </div>
+
+        <div class="btn-pair">
+          <button class="btn btn-line btn-sm" id="addRoundBtn" style="display:none;">各加抽 1 题</button>
+          <button class="btn btn-line btn-sm" id="resetAllBtn">重新开始</button>
+        </div>
+
+        <div class="undrawn-vault" id="undrawnVault">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span style="font-size:12.5px;color:var(--ink-mid);">还有未抽中的隐藏题</span>
+            <button class="text-link" id="toggleUndrawnBtn" style="margin:0;">查看</button>
+          </div>
+          <div class="undrawn-list" id="undrawnList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Slide-over Drawer: Progress Slots & Pool Management -->
+  <div class="drawer-backdrop" id="infoDrawer">
+    <div class="drawer-sheet">
+      <div class="drawer-head">
+        <div class="drawer-tabs">
+          <button class="drawer-tab active" data-tab="slots">已抽进度</button>
+          <button class="drawer-tab" data-tab="pool">题库管理 (<span id="poolCountLabel">16</span>)</button>
+        </div>
+        <button class="icon-quiet" id="closeDrawerBtn" aria-label="关闭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div id="tabSlotsPanel">
+          <div class="slot-list" id="drawerSlotsList"></div>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--hairline-strong);display:flex;justify-content:space-between;">
+            <button class="text-link" id="drawerImportBtn" style="margin:0;">粘贴接力暗号</button>
+            <button class="text-link" id="drawerResetBtn" style="margin:0;">重置本局</button>
+          </div>
+        </div>
+        <div id="tabPoolPanel" style="display:none;">
+          <p style="font-size:12px;color:var(--ink-soft);margin:0 0 10px;">
+            可勾选调整内置题库；对方放进信封的私藏题会保持隐藏，抽中后才会揭晓。
+          </p>
+          <div class="pool-list" id="drawerPoolList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Relay Code Modal -->
+  <div class="drawer-backdrop" id="importModal">
+    <div class="drawer-sheet" style="max-height:54vh;">
+      <div class="drawer-head">
+        <span style="font-family:var(--font-serif);font-size:16px;font-weight:700;">同步对方进度</span>
+        <button class="icon-quiet" id="closeImportBtn" aria-label="关闭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <p style="font-size:12.5px;color:var(--ink-mid);margin:0 0 10px;">
+          粘贴对方发来的接力暗号（<code>CET6-...</code>）或完整接力链接：
+        </p>
+        <textarea id="importInput" class="line-textarea" rows="4" placeholder="粘贴暗号或链接"></textarea>
+        <button class="btn btn-ink" id="confirmImportBtn">读取并继续</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== 16 Natural, Tasteful, Everyday Photogenic Topics (Zero Cringe) =====
+    const BUILTIN_TOPICS = [
+      { id: 1, tag: "同频时刻", title: "傍晚 17:30 的天空", desc: "约定在 17:30 抬头拍一眼窗外或头顶的天色，看看两边此刻的天气。" },
+      { id: 2, tag: "考后时刻", title: "考完后的第一顿", desc: "考完试去吃的一顿饭，或者顺路买的一杯饮料。" },
+      { id: 3, tag: "色彩线索", title: "画面里的一抹黄色", desc: "今天随手抓拍一个带有黄色元素的角落或日常物件。" },
+      { id: 4, tag: "街头观察", title: "路边有趣的小细节", desc: "今天路过时注意到的招牌、涂鸦，或者一个让你多看两眼的细节。" },
+      { id: 5, tag: "日常切片", title: "此刻的书桌一角", desc: "不用特意收拾，拍一张现在手边最真实的桌面。" },
+      { id: 6, tag: "偶遇瞬间", title: "偶遇的小动物", desc: "路上遇到的猫狗、停在树枝上的鸟，或者橱窗里可爱的小摆件。" },
+      { id: 7, tag: "自然光影", title: "今天最好看的一束光", desc: "穿过树叶的阳光、地板上的光影，或者傍晚亮起的一盏暖灯。" },
+      { id: 8, tag: "俯拍视角", title: "低头看脚下", desc: "俯拍今天走过的路面、落叶、影子，或者鞋尖。" },
+      { id: 9, tag: "双城漫游", title: "想推荐的一个角落", desc: "路过觉得很舒服的小店、街道或校园角落，分享给对方看看。" },
+      { id: 10, tag: "文字捕手", title: "偶然看到的一句话", desc: "路牌、书页、杯套或者墙上让你觉得有意思的一行字。" },
+      { id: 11, tag: "夜色记录", title: "入夜后的街景", desc: "天黑后拍一张便利店的灯、路灯，或者晚风里的街道。" },
+      { id: 12, tag: "几何构图", title: "整齐的线条与构图", desc: "楼梯、窗格、建筑一角，或者排列整齐的日常物件。" },
+      { id: 13, tag: "色彩线索", title: "一点蓝色", desc: "今天留意一下身边的蓝色——天空、饮料瓶、路牌或衣角都可以。" },
+      { id: 14, tag: "生活小物", title: "随手买到的小东西", desc: "今天逛街或顺路买到、看到的一个有意思的小物件。" },
+      { id: 15, tag: "松弛片刻", title: "放空发呆的时刻", desc: "考完试最放松的一个瞬间，窗边、草坪或散步时的视角都行。" },
+      { id: 16, tag: "沿途风景", title: "今天走过的一条路", desc: "拍一张你今天经过的林荫道、天桥、巷子或操场。" }
+    ];
+
+    // ===== Preload Banana Image Assets for Canvas =====
+    const ASSET_IMGS = {
+      paper: new Image(),
+      emulsion: new Image(),
+      stamp: new Image()
+    };
+    ASSET_IMGS.paper.src = "./assets/bg-paper.webp";
+    ASSET_IMGS.emulsion.src = "./assets/emulsion.webp";
+    ASSET_IMGS.stamp.src = "./assets/stamp-secret.webp";
+
+    // ===== App State =====
+    let state = {
+      p1: "我",
+      p2: "搭子",
+      per: 2,                 // default 4 topics total (2 consecutive draws per person)
+      stage: "cover",         // cover | setup_p1 | handoff_to_p2_setup | setup_p2 | draw | handoff_draw | done
+      turnWho: 2,
+      firstDrawer: 2,
+      drawn: [],              // [{ who: 1|2, id: number }]
+      secrets: [],            // [{ id, by: 1|2, tag, title, desc }]
+      excluded: [],
+      sound: true
+    };
+
+    let boardCards = [];
+    let pendingPick = null;   // { topic, frameLabel, developed: boolean }
+    let redrawsLeft = 1;
+    let isAnimating = false;
+    let audioCtx = null;
+
+    // Scratch state
+    let scratchCtx = null;
+    let isScratching = false;
+    let lastPt = null;
+    let lastCheckTs = 0;
+    let strokeDistance = 0;
+
+    // ===== Subtle Mechanical Sound Synthesizer =====
+    function playTone(type) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === "tick") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        } else if (type === "paper") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.07);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === "shutter") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = "square";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.038);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.start(now);
+          osc.stop(now + 0.05);
+
+          [440, 554.37, 659.25].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sine";
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            const t = now + 0.05 + i * 0.06;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.05, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+            o.start(t);
+            o.stop(t + 0.26);
+          });
+        } else if (type === "stamp") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+      } catch (e) {}
+    }
+
+    // ===== Restrained Editorial Paper Confetti =====
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cCtx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function burstConfetti(count = 28) {
+      const colors = ["#C45628", "#2A5D4E", "#C8AD72", "#B33829", "#1C1E1C"];
+      const cx = window.innerWidth / 2;
+      const cy = Math.min(window.innerHeight * 0.42, 340);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.6 + Math.random() * 5.2;
+        confettiParticles.push({
+          x: cx + (Math.random() - 0.5) * 60,
+          y: cy + (Math.random() - 0.5) * 24,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.8,
+          size: 4 + Math.random() * 4,
+          color: colors[i % colors.length],
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 11,
+          life: 1
+        });
+      }
+      if (!confettiRaf) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0.02);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.vx *= 0.986;
+        p.rot += p.vrot;
+        p.life -= 0.018;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.55);
+        cCtx.restore();
+      }
+      if (confettiParticles.length > 0) {
+        confettiRaf = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiRaf = null;
+      }
+    }
+
+    // ===== Helpers =====
+    function allTopics() {
+      return [...state.secrets, ...BUILTIN_TOPICS];
+    }
+    function getTopicById(id) {
+      return allTopics().find(t => t.id === id);
+    }
+    function playerName(who) {
+      return who === 1 ? (state.p1.trim() || "我") : (state.p2.trim() || "搭子");
+    }
+    function totalTarget() {
+      return state.per * 2;
+    }
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function currentViewer() {
+      if (state.stage === "cover" || state.stage === "setup_p1" || state.stage === "handoff_to_p2_setup") return 1;
+      if (state.stage === "setup_p2") return 2;
+      if (state.stage === "draw") return state.turnWho;
+      if (state.stage === "handoff_draw") {
+        const last = state.drawn[state.drawn.length - 1];
+        return last ? last.who : 1;
+      }
+      return 0;
+    }
+
+    function countAvailablePool() {
+      const drawnIds = new Set(state.drawn.map(d => d.id));
+      const exIds = new Set(state.excluded);
+      return allTopics().filter(t => !drawnIds.has(t.id) && !exIds.has(t.id)).length;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[s]);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // ===== UTF-8 Safe Base64URL Encoding (v3) =====
+    function encodeState(overrideStage) {
+      const compact = {
+        v: 3,
+        p1: state.p1,
+        p2: state.p2,
+        n: state.per,
+        st: overrideStage || state.stage,
+        tw: state.turnWho,
+        fd: state.firstDrawer,
+        d: state.drawn.map(x => [x.who, x.id]),
+        sc: state.secrets.map(x => [x.id, x.by, x.tag, x.title, x.desc]),
+        e: state.excluded
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(compact));
+      let bin = "";
+      bytes.forEach(b => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeState(str) {
+      let raw = str.trim();
+      if (raw.includes("#s=")) raw = raw.split("#s=").pop().split(/[&\s]/)[0];
+      if (raw.startsWith("CET6-")) raw = raw.slice(5).trim();
+      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64 + "===".slice((b64.length + 3) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      return {
+        p1: obj.p1 || "我",
+        p2: obj.p2 || "搭子",
+        per: obj.n === 1 ? 1 : 2,
+        stage: obj.st || "draw",
+        turnWho: obj.tw === 1 ? 1 : 2,
+        firstDrawer: obj.fd === 1 ? 1 : 2,
+        drawn: Array.isArray(obj.d) ? obj.d.map(([who, id]) => ({ who, id })) : [],
+        secrets: Array.isArray(obj.sc)
+          ? obj.sc.map(row => row.length === 6
+              ? { id: row[0], by: row[1], tag: row[3], title: row[4], desc: row[5] }
+              : { id: row[0], by: row[1], tag: row[2], title: row[3], desc: row[4] })
+          : [],
+        excluded: Array.isArray(obj.e) ? obj.e : []
+      };
+    }
+
+    function getTargetStageForRelay() {
+      if (state.stage === "handoff_to_p2_setup") return "setup_p2";
+      if (state.stage === "handoff_draw") return "draw";
+      return state.stage;
+    }
+
+    function buildShareUrl() {
+      return window.location.href.split("#")[0] + "#s=" + encodeState(getTargetStageForRelay());
+    }
+
+    function syncHash() {
+      try {
+        history.replaceState(null, "", "#s=" + encodeState());
+      } catch (e) {}
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (e) {
+        window.prompt("请手动复制以下内容：", text);
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ===== Smart Deck Dealing =====
+    function dealBoard() {
+      const drawnIds = new Set(state.drawn.map(d => d.id));
+      const exIds = new Set(state.excluded);
+      const who = state.turnWho;
+
+      const oppSecrets = state.secrets.filter(s => s.by !== who && !drawnIds.has(s.id));
+      const builtins = shuffleArray(BUILTIN_TOPICS.filter(t => !drawnIds.has(t.id) && !exIds.has(t.id)));
+      const ownSecrets = state.secrets.filter(s => s.by === who && !drawnIds.has(s.id));
+
+      let selected = [...oppSecrets];
+      for (const b of builtins) {
+        if (selected.length >= 9) break;
+        selected.push(b);
+      }
+      if (selected.length === 0) selected = ownSecrets.slice(0, 9);
+
+      boardCards = shuffleArray(selected.slice(0, 9));
+      pendingPick = null;
+    }
+
+    // ===== Scene Router =====
+    function setActiveScene(sceneId) {
+      document.querySelectorAll(".scene").forEach(s => {
+        const isTarget = s.id === sceneId;
+        if (isTarget) {
+          s.classList.remove("active");
+          void s.offsetWidth;
+          s.classList.add("active");
+        } else {
+          s.classList.remove("active");
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateProgressPill(animate = false) {
+      const pill = document.getElementById("progressPillText");
+      const nextText = `${pad2(state.drawn.length)} / ${pad2(totalTarget())}`;
+      if (pill.textContent !== nextText || animate) {
+        pill.textContent = nextText;
+        pill.classList.remove("bump");
+        void pill.offsetWidth;
+        pill.classList.add("bump");
+      }
+      document.getElementById("poolCountLabel").textContent = countAvailablePool();
+    }
+
+    function renderAll(animatePill = false) {
+      document.getElementById("p1Input").value = state.p1;
+      document.getElementById("p2Input").value = state.p2;
+      document.querySelectorAll("#modeSwitchRow .mode-tab").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.per) === state.per);
+      });
+      updateProgressPill(animatePill);
+
+      if (state.stage === "cover") {
+        setActiveScene("sceneCover");
+      } else if (state.stage === "setup_p1" || state.stage === "setup_p2") {
+        renderEnvelopeScene(state.stage === "setup_p1" ? 1 : 2);
+        setActiveScene("sceneEnvelope");
+      } else if (state.stage === "handoff_to_p2_setup" || state.stage === "handoff_draw") {
+        renderHandoffScene();
+        setActiveScene("sceneHandoff");
+      } else if (state.stage === "draw") {
+        if (pendingPick) {
+          setActiveScene("scenePolaroid");
+        } else {
+          renderDeckScene(true);
+          setActiveScene("sceneDeck");
+        }
+      } else if (state.stage === "done") {
+        document.getElementById("relayStrip").classList.remove("show");
+        renderDoneScene();
+        setActiveScene("sceneDone");
+      }
+    }
+
+    // ===== Scene 2: Secret Envelope Rendering =====
+    function renderEnvelopeScene(who) {
+      const other = who === 1 ? 2 : 1;
+      const mySecrets = state.secrets.filter(s => s.by === who);
+      const oppSecrets = state.secrets.filter(s => s.by === other);
+
+      if (who === 1) {
+        document.getElementById("envTitle").textContent = "添加自定义题";
+        document.getElementById("envSub").textContent =
+          `选填，最多 3 题；抽中前对「${playerName(2)}」隐藏`;
+        document.getElementById("oppLockNote").classList.remove("show");
+      } else {
+        document.getElementById("envTitle").textContent = `「${playerName(2)}」添加自定义题`;
+        document.getElementById("envSub").textContent =
+          `选填，最多 3 题；抽中前对「${playerName(1)}」隐藏`;
+        const oppBox = document.getElementById("oppLockNote");
+        if (oppSecrets.length > 0) {
+          document.getElementById("oppLockText").textContent =
+            `${playerName(1)} 已往题库里放了 ${oppSecrets.length} 道隐藏题`;
+          oppBox.classList.add("show");
+        } else {
+          oppBox.classList.remove("show");
+        }
+      }
+
+      const countTag = document.getElementById("envCountTag");
+      if (mySecrets.length > 0) {
+        countTag.textContent = `已放入 ${mySecrets.length} 题`;
+        countTag.classList.add("show");
+      } else {
+        countTag.classList.remove("show");
+      }
+
+      const list = document.getElementById("plantedSlips");
+      list.innerHTML = "";
+      mySecrets.forEach(s => {
+        const row = document.createElement("div");
+        row.className = "planted-slip";
+        row.innerHTML = `
+          <div style="min-width:0;flex:1;">
+            <strong>${escapeHtml(s.title)}</strong>
+            <span>${escapeHtml(s.desc)}</span>
+          </div>
+          <button class="icon-quiet" title="移除" style="width:26px;height:26px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          state.secrets = state.secrets.filter(x => x.id !== s.id);
+          renderEnvelopeScene(who);
+          updateProgressPill();
+        });
+        list.appendChild(row);
+      });
+
+      const primaryWrap = document.getElementById("envPrimaryWrap");
+      const secWrap = document.getElementById("envSecondaryWrap");
+      if (who === 1) {
+        primaryWrap.innerHTML = `<button class="btn btn-ink" id="sealAndSendBtn">封好发给「${escapeHtml(playerName(2))}」先抽</button>`;
+        secWrap.innerHTML = `<button class="text-link" id="fastStartP1Btn">跳过，由我先抽 ${state.per} 题</button>`;
+
+        document.getElementById("sealAndSendBtn").addEventListener("click", () => {
+          const envVis = document.getElementById("envelopeVisual");
+          envVis.classList.add("sealing");
+          playTone("paper");
+          setTimeout(() => {
+            envVis.classList.remove("sealing");
+            state.firstDrawer = 2;
+            state.turnWho = 2;
+            state.stage = "handoff_to_p2_setup";
+            syncHash();
+            renderAll();
+          }, 360);
+        });
+
+        document.getElementById("fastStartP1Btn").addEventListener("click", () => {
+          state.firstDrawer = 1;
+          state.turnWho = 1;
+          state.stage = "draw";
+          redrawsLeft = 1;
+          dealBoard();
+          renderAll();
+        });
+      } else {
+        primaryWrap.innerHTML = `<button class="btn btn-forest" id="startDrawP2Btn">开始抽 ${state.per} 题</button>`;
+        secWrap.innerHTML = "";
+        document.getElementById("startDrawP2Btn").addEventListener("click", () => {
+          state.firstDrawer = 2;
+          state.turnWho = 2;
+          state.stage = "draw";
+          redrawsLeft = 1;
+          dealBoard();
+          renderAll();
+        });
+      }
+    }
+
+    // ===== Scene 3: 3x3 Film Blind Pouch Tray =====
+    function renderDeckScene(staggerDeal = true) {
+      const who = state.turnWho;
+      const myDone = state.drawn.filter(d => d.who === who).length;
+      document.getElementById("deckTurnDot").className = "dot-mark " + (who === 1 ? "p1" : "p2");
+      document.getElementById("deckTurnTitle").textContent = `「${playerName(who)}」抽签`;
+      document.getElementById("deckTurnSub").textContent = "点一张翻开，或随机抽取";
+      document.getElementById("deckStepBadge").textContent =
+        state.per > 1 ? `第 ${myDone + 1} / ${state.per} 题` : `第 ${state.drawn.length + 1} / ${totalTarget()} 题`;
+
+      const pickBtn = document.getElementById("randomPickBtn");
+      pickBtn.className = "btn " + (who === 1 ? "btn-ink" : "btn-forest");
+
+      const grid = document.getElementById("pouchGrid");
+      grid.innerHTML = "";
+
+      if (boardCards.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 10px;color:#E7DEC8;font-size:13px;">题库已抽空，请点右上角进度恢复题库。</div>`;
+        return;
+      }
+
+      // Pattern matching Concept A: alternating charcoal & terracotta pouches
+      const amberPattern = [false, true, false, true, false, false, false, true, false];
+
+      boardCards.forEach((topic, idx) => {
+        const isAmber = amberPattern[idx % amberPattern.length];
+        const code = `0${idx + 1}A`;
+        const el = document.createElement("div");
+        el.className = "pouch-item";
+        el.dataset.idx = idx;
+        el.innerHTML = `
+          <img src="./assets/${isAmber ? "pouch-amber.webp" : "pouch-dark.webp"}" alt="胶片袋 ${code}" class="pouch-img" />
+          <div class="pouch-code">${code}</div>
+          <div class="pouch-tear-flash"></div>
+        `;
+        el.addEventListener("click", () => {
+          if (isAnimating || pendingPick || state.stage !== "draw") return;
+          triggerPouchOpen(idx, code);
+        });
+        grid.appendChild(el);
+
+        if (staggerDeal) {
+          setTimeout(() => el.classList.add("dealt"), 30 + idx * 38);
+        } else {
+          el.classList.add("dealt");
+        }
+      });
+    }
+
+    function runPhysicalShuffle() {
+      if (isAnimating || pendingPick || boardCards.length <= 1) return;
+      isAnimating = true;
+      const items = Array.from(document.querySelectorAll(".pouch-item"));
+      const gridRect = document.getElementById("pouchGrid").getBoundingClientRect();
+      const cx = gridRect.left + gridRect.width / 2;
+      const cy = gridRect.top + gridRect.height / 2;
+
+      playTone("paper");
+      items.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const dx = cx - (r.left + r.width / 2);
+        const dy = cy - (r.top + r.height / 2);
+        const rot = (i % 2 === 0 ? -1 : 1) * (3 + (i % 3) * 2.5);
+        el.style.setProperty("--gx", `${dx * 0.72}px`);
+        el.style.setProperty("--gy", `${dy * 0.72}px`);
+        el.style.setProperty("--gr", `${rot}deg`);
+        el.classList.add("gathering");
+      });
+
+      setTimeout(() => {
+        dealBoard();
+        renderDeckScene(true);
+        playTone("tick");
+        setTimeout(() => { isAnimating = false; }, 340);
+      }, 290);
+    }
+
+    function runRoulettePick() {
+      if (isAnimating || pendingPick || boardCards.length === 0) return;
+      isAnimating = true;
+      const items = Array.from(document.querySelectorAll(".pouch-item"));
+      const finalIdx = Math.floor(Math.random() * items.length);
+      const totalSteps = 13 + Math.floor(Math.random() * 5);
+      let step = 0;
+      let cur = Math.floor(Math.random() * items.length);
+
+      function nextStep() {
+        items.forEach(c => c.classList.remove("roulette-hit"));
+        if (step >= totalSteps) {
+          items[finalIdx].classList.add("roulette-hit");
+          playTone("tick");
+          setTimeout(() => {
+            items[finalIdx].classList.remove("roulette-hit");
+            isAnimating = false;
+            triggerPouchOpen(finalIdx, `0${finalIdx + 1}A`);
+          }, 240);
+          return;
+        }
+        cur = (cur + 1 + Math.floor(Math.random() * 2)) % items.length;
+        items[cur].classList.add("roulette-hit");
+        playTone("tick");
+        step++;
+        const delay = 52 + Math.pow(step / totalSteps, 2.2) * 205;
+        setTimeout(nextStep, delay);
+      }
+      nextStep();
+    }
+
+    function triggerPouchOpen(idx, code) {
+      const topic = boardCards[idx];
+      if (!topic) return;
+      isAnimating = true;
+      playTone("paper");
+
+      const items = Array.from(document.querySelectorAll(".pouch-item"));
+      items.forEach((el, i) => {
+        el.classList.add("locked");
+        if (i === idx) el.classList.add("tearing");
+        else el.classList.add("dimmed");
+      });
+
+      setTimeout(() => {
+        isAnimating = false;
+        openPolaroidStage(topic, code);
+      }, 390);
+    }
+
+    // ===== Scene 4: Polaroid Darkroom Scratch-to-Develop =====
+    function openPolaroidStage(topic, pouchCode) {
+      pendingPick = { topic, frameLabel: pouchCode || `0${state.drawn.length + 1}A`, developed: false };
+      strokeDistance = 0;
+
+      const card = document.getElementById("polaroidCard");
+      card.classList.remove("developed", "stamp-recoil");
+
+      document.getElementById("polaroidCat").textContent = topic.by ? "SECRET ROLL" : topic.tag;
+      document.getElementById("polaroidTitle").textContent = topic.title;
+      document.getElementById("polaroidDesc").textContent = topic.desc;
+
+      const secBy = document.getElementById("polaroidSecretBy");
+      if (topic.by) {
+        secBy.textContent = `由 ${playerName(topic.by)} 添加`;
+        secBy.classList.add("show");
+      } else {
+        secBy.classList.remove("show");
+      }
+
+      const stampImg = document.getElementById("secretStampImg");
+      stampImg.classList.remove("slammed");
+
+      document.getElementById("polaroidFrameMeta").textContent =
+        `FRAME ${pad2(state.drawn.length + 1)}A · ${playerName(state.turnWho)}`;
+      document.getElementById("developStatusText").textContent = "擦拭显影";
+      document.getElementById("developBarFill").style.width = "0%";
+      document.getElementById("scratchingActions").style.display = "block";
+      document.getElementById("developedActions").style.display = "none";
+
+      const lockBtn = document.getElementById("lockBtn");
+      lockBtn.className = "btn " + (state.turnWho === 1 ? "btn-ink" : "btn-forest");
+
+      setActiveScene("scenePolaroid");
+      requestAnimationFrame(() => initScratchCanvas());
+    }
+
+    function initScratchCanvas() {
+      const canvas = document.getElementById("scratchCanvas");
+      const box = document.getElementById("polaroidPhotoBox");
+      const rect = box.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(Math.round(rect.width), 240);
+      const h = Math.max(Math.round(rect.height), 220);
+
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.classList.remove("cleared");
+
+      scratchCtx = canvas.getContext("2d", { willReadFrequently: true });
+      scratchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scratchCtx.globalCompositeOperation = "source-over";
+
+      function paintOverlay() {
+        if (ASSET_IMGS.emulsion.complete && ASSET_IMGS.emulsion.naturalWidth > 0) {
+          scratchCtx.drawImage(ASSET_IMGS.emulsion, 0, 0, w, h);
+        } else {
+          const g = scratchCtx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, "#C98A3A");
+          g.addColorStop(0.55, "#A66628");
+          g.addColorStop(1, "#7B461B");
+          scratchCtx.fillStyle = g;
+          scratchCtx.fillRect(0, 0, w, h);
+        }
+
+        // Subtle editorial darkroom frame corners + understated guide
+        scratchCtx.strokeStyle = "rgba(255, 248, 232, 0.48)";
+        scratchCtx.lineWidth = 1.5;
+        const m = 16, l = 14;
+        scratchCtx.beginPath();
+        scratchCtx.moveTo(m, m + l); scratchCtx.lineTo(m, m); scratchCtx.lineTo(m + l, m);
+        scratchCtx.moveTo(w - m - l, m); scratchCtx.lineTo(w - m, m); scratchCtx.lineTo(w - m, m + l);
+        scratchCtx.moveTo(m, h - m - l); scratchCtx.lineTo(m, h - m); scratchCtx.lineTo(m + l, h - m);
+        scratchCtx.moveTo(w - m - l, h - m); scratchCtx.lineTo(w - m, h - m); scratchCtx.lineTo(w - m, h - m - l);
+        scratchCtx.stroke();
+
+        scratchCtx.fillStyle = "rgba(255, 250, 240, 0.9)";
+        scratchCtx.font = "600 14px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        scratchCtx.textAlign = "center";
+        scratchCtx.fillText("轻抹相纸显影", w / 2, h / 2 - 2);
+
+        scratchCtx.fillStyle = "rgba(255, 245, 224, 0.65)";
+        scratchCtx.font = "500 10.5px ui-monospace, Menlo, Consolas, monospace";
+        scratchCtx.fillText("RUB TO DEVELOP", w / 2, h / 2 + 18);
+        scratchCtx.textAlign = "left";
+      }
+
+      if (ASSET_IMGS.emulsion.complete) {
+        paintOverlay();
+      } else {
+        ASSET_IMGS.emulsion.onload = () => {
+          if (pendingPick && !pendingPick.developed) paintOverlay();
+        };
+        paintOverlay();
+      }
+    }
+
+    function getCanvasPt(e) {
+      const r = document.getElementById("scratchCanvas").getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function dabSoftErase(x, y, radius = 26) {
+      const grad = scratchCtx.createRadialGradient(x, y, radius * 0.35, x, y, radius);
+      grad.addColorStop(0, "rgba(0,0,0,1)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      scratchCtx.fillStyle = grad;
+      scratchCtx.beginPath();
+      scratchCtx.arc(x, y, radius, 0, Math.PI * 2);
+      scratchCtx.fill();
+    }
+
+    function scratchTo(pt) {
+      if (!scratchCtx || !pendingPick || pendingPick.developed) return;
+      scratchCtx.globalCompositeOperation = "destination-out";
+
+      if (lastPt) {
+        const dx = pt.x - lastPt.x;
+        const dy = pt.y - lastPt.y;
+        const dist = Math.hypot(dx, dy);
+        strokeDistance += dist;
+        const steps = Math.max(1, Math.ceil(dist / 8));
+        for (let i = 1; i <= steps; i++) {
+          dabSoftErase(lastPt.x + (dx * i) / steps, lastPt.y + (dy * i) / steps, 28);
+        }
+      } else {
+        strokeDistance += 24;
+        dabSoftErase(pt.x, pt.y, 28);
+      }
+      lastPt = pt;
+
+      const now = Date.now();
+      if (now - lastCheckTs > 70) {
+        lastCheckTs = now;
+        measureDevelopProgress();
+      }
+    }
+
+    function measureDevelopProgress() {
+      const canvas = document.getElementById("scratchCanvas");
+      if (!scratchCtx || !pendingPick || pendingPick.developed) return;
+      let pct = 0;
+      try {
+        const data = scratchCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let cleared = 0, total = 0;
+        for (let i = 3; i < data.length; i += 64) {
+          total++;
+          if (data[i] < 60) cleared++;
+        }
+        pct = Math.min(100, Math.round((cleared / Math.max(total, 1)) * 100));
+      } catch (e) {
+        // Fallback when running under strict file:// tainted canvas
+        pct = Math.min(100, Math.round((strokeDistance / 1100) * 100));
+      }
+      document.getElementById("developStatusText").textContent = `显影中 ${pct}%`;
+      document.getElementById("developBarFill").style.width = `${Math.min(100, Math.round((pct / 40) * 100))}%`;
+      if (pct >= 40) {
+        completeDevelop();
+      }
+    }
+
+    function completeDevelop() {
+      if (!pendingPick || pendingPick.developed) return;
+      pendingPick.developed = true;
+      isScratching = false;
+      lastPt = null;
+
+      document.getElementById("scratchCanvas").classList.add("cleared");
+      const wash = document.getElementById("exposureWash");
+      wash.classList.remove("flash");
+      void wash.offsetWidth;
+      wash.classList.add("flash");
+
+      const card = document.getElementById("polaroidCard");
+      card.classList.add("developed");
+      document.getElementById("developStatusText").textContent = "显影完成";
+      document.getElementById("developBarFill").style.width = "100%";
+
+      document.getElementById("scratchingActions").style.display = "none";
+      document.getElementById("developedActions").style.display = "block";
+
+      const redrawBtn = document.getElementById("redrawBtn");
+      const noRedrawHint = document.getElementById("noRedrawHint");
+      if (redrawsLeft > 0) {
+        redrawBtn.style.display = "inline-flex";
+        redrawBtn.textContent = `换一张 (${redrawsLeft}次)`;
+        noRedrawHint.style.display = "none";
+      } else {
+        redrawBtn.style.display = "none";
+        noRedrawHint.style.display = "block";
+      }
+
+      playTone("shutter");
+
+      if (pendingPick.topic.by) {
+        setTimeout(() => {
+          document.getElementById("secretStampImg").classList.add("slammed");
+          card.classList.add("stamp-recoil");
+          playTone("stamp");
+          burstConfetti(34);
+        }, 260);
+      } else {
+        burstConfetti(20);
+      }
+    }
+
+    (function bindScratchPointer() {
+      const canvas = document.getElementById("scratchCanvas");
+      canvas.addEventListener("pointerdown", e => {
+        if (!pendingPick || pendingPick.developed) return;
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        isScratching = true;
+        lastPt = null;
+        scratchTo(getCanvasPt(e));
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!isScratching) return;
+        e.preventDefault();
+        scratchTo(getCanvasPt(e));
+      });
+      const stop = () => {
+        if (!isScratching) return;
+        isScratching = false;
+        lastPt = null;
+        measureDevelopProgress();
+      };
+      canvas.addEventListener("pointerup", stop);
+      canvas.addEventListener("pointercancel", stop);
+    })();
+
+    function lockCurrentPick() {
+      if (!pendingPick || !pendingPick.developed) return;
+      const who = state.turnWho;
+      state.drawn.push({ who, id: pendingPick.topic.id });
+      pendingPick = null;
+      redrawsLeft = 1;
+      playTone("paper");
+
+      const myCount = state.drawn.filter(d => d.who === who).length;
+      document.getElementById("relayStrip").classList.remove("show");
+      if (state.drawn.length >= totalTarget()) {
+        state.stage = "done";
+        syncHash();
+        burstConfetti(48);
+        renderAll(true);
+      } else if (myCount < state.per) {
+        state.stage = "draw";
+        syncHash();
+        dealBoard();
+        renderAll(true);
+        showToast(`第 ${myCount} 题已确认，继续抽第 ${myCount + 1} 题`);
+      } else {
+        state.turnWho = who === 1 ? 2 : 1;
+        state.stage = "handoff_draw";
+        syncHash();
+        renderAll(true);
+      }
+    }
+
+    // ===== Scene 4.5: Handoff =====
+    function renderHandoffScene() {
+      document.getElementById("localFileTip").classList.toggle("show", location.protocol === "file:");
+      const listEl = document.getElementById("handoffDrawnList");
+
+      if (state.stage === "handoff_to_p2_setup") {
+        const p1Sec = state.secrets.filter(s => s.by === 1).length;
+        document.getElementById("handoffKicker").textContent = "STEP 01";
+        document.getElementById("handoffTitle").textContent =
+          p1Sec > 0 ? `已放入 ${p1Sec} 道隐藏题` : "已准备就绪";
+        document.getElementById("handoffDesc").textContent =
+          `把链接发给「${playerName(2)}」，对方点开后看不到你放的题，可以直接先抽 ${state.per} 题再发回给你。`;
+        listEl.style.display = "none";
+        document.getElementById("continueLocalBtn").textContent = `同屏由「${playerName(2)}」继续`;
+      } else {
+        const prevWho = state.turnWho === 1 ? 2 : 1;
+        const prevDrawn = state.drawn.filter(d => d.who === prevWho);
+        const remaining = totalTarget() - state.drawn.length;
+        document.getElementById("handoffKicker").textContent = "STEP 02";
+        document.getElementById("handoffTitle").textContent = `「${playerName(prevWho)}」已抽完 ${prevDrawn.length} 题`;
+        document.getElementById("handoffDesc").textContent =
+          `把链接发给「${playerName(state.turnWho)}」，抽完剩下 ${remaining} 题即可自动生成清单图片。`;
+
+        listEl.innerHTML = "";
+        prevDrawn.forEach((entry, idx) => {
+          const t = getTopicById(entry.id);
+          const row = document.createElement("div");
+          row.className = "handoff-drawn-row";
+          row.innerHTML = `<code>0${idx + 1}A</code><span>${t ? escapeHtml(t.title) : ""}</span>`;
+          listEl.appendChild(row);
+        });
+        listEl.style.display = "flex";
+        document.getElementById("continueLocalBtn").textContent = `同屏由「${playerName(state.turnWho)}」抽剩余 ${remaining} 题`;
+      }
+    }
+
+    // ===== Scene 5: Done & High-DPI Editorial Film Poster =====
+    function renderDoneScene() {
+      document.getElementById("addRoundBtn").style.display = state.per < 2 ? "inline-flex" : "none";
+      generatePoster();
+
+      const drawnIds = new Set(state.drawn.map(d => d.id));
+      const undrawn = state.secrets.filter(s => !drawnIds.has(s.id));
+      const vault = document.getElementById("undrawnVault");
+      const list = document.getElementById("undrawnList");
+      const btn = document.getElementById("toggleUndrawnBtn");
+
+      if (undrawn.length === 0) {
+        vault.classList.remove("show");
+      } else {
+        vault.classList.add("show");
+        list.classList.remove("open");
+        btn.textContent = `展开查看（${undrawn.length}）`;
+        list.innerHTML = "";
+        undrawn.forEach(s => {
+          const row = document.createElement("div");
+          row.className = "planted-slip";
+          row.innerHTML = `
+            <div>
+              <strong>${escapeHtml(s.title)} · ${escapeHtml(playerName(s.by))}</strong>
+              <span>${escapeHtml(s.desc)}</span>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+      }
+    }
+
+    function wrapLines(ctx, text, maxWidth) {
+      const lines = [];
+      let line = "";
+      for (const ch of text) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawPosterCore(useExternalImages) {
+      const scale = 2;
+      const W = 750;
+      const cardStartY = 232;
+      const cardGap = 22;
+      const cardH = 176;
+      const footerH = 150;
+      const H = cardStartY + state.drawn.length * (cardH + cardGap) + footerH;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Charcoal film border
+      ctx.fillStyle = "#1E1F1D";
+      ctx.fillRect(0, 0, W, H);
+
+      // Film sprockets
+      ctx.fillStyle = "#363733";
+      for (let y = 26; y < H - 24; y += 44) {
+        drawRoundRect(ctx, 13, y, 22, 16, 3);
+        ctx.fill();
+        drawRoundRect(ctx, W - 35, y, 22, 16, 3);
+        ctx.fill();
+      }
+
+      // Warm cotton-cream inner sheet
+      const innerX = 48;
+      const innerW = W - 96;
+      ctx.save();
+      drawRoundRect(ctx, innerX, 22, innerW, H - 44, 10);
+      ctx.clip();
+      ctx.fillStyle = "#F5EFE4";
+      ctx.fillRect(innerX, 22, innerW, H - 44);
+      if (useExternalImages && ASSET_IMGS.paper.complete && ASSET_IMGS.paper.naturalWidth > 0) {
+        const pat = ctx.createPattern(ASSET_IMGS.paper, "repeat");
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.fillRect(innerX, 22, innerW, H - 44);
+        }
+      }
+      ctx.restore();
+
+      // Top film masthead
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}.${pad2(today.getMonth() + 1)}.${pad2(today.getDate())}`;
+      ctx.fillStyle = "#4B4E4A";
+      ctx.font = "600 14px ui-monospace, Menlo, Consolas, monospace";
+      ctx.fillText("ROLL 06 // ISO 400 · 35MM", innerX + 38, 70);
+      ctx.textAlign = "right";
+      ctx.fillText(dateStr, innerX + innerW - 38, 70);
+      ctx.textAlign = "left";
+
+      // Masthead hairline
+      ctx.strokeStyle = "rgba(28, 30, 28, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(innerX + 38, 86);
+      ctx.lineTo(innerX + innerW - 38, 86);
+      ctx.stroke();
+
+      // Main Editorial Serif Title
+      ctx.fillStyle = "#1C1E1C";
+      ctx.font = "700 38px 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', Georgia, serif";
+      ctx.fillText(state.drawn.length <= 2 ? "两张底片" : "四张底片", innerX + 38, 146);
+
+      // Subtitle
+      ctx.fillStyle = "#4B4E4A";
+      ctx.font = "500 17px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+      ctx.fillText(`${playerName(1)}  ×  ${playerName(2)}  ·  各抽${state.per === 1 ? "一" : "两"}题，晚上交换`, innerX + 38, 184);
+
+      // Drawn Topic Frames
+      state.drawn.forEach((entry, i) => {
+        const topic = getTopicById(entry.id);
+        if (!topic) return;
+        const cy = cardStartY + i * (cardH + cardGap);
+        const cx = innerX + 38;
+        const cw = innerW - 76;
+        const isP1 = entry.who === 1;
+
+        drawRoundRect(ctx, cx, cy, cw, cardH, 6);
+        ctx.fillStyle = "#FCF9F2";
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(28, 30, 28, 0.2)";
+        ctx.stroke();
+
+        // Crisp color accent strip on left
+        ctx.fillStyle = isP1 ? "#C45628" : "#2A5D4E";
+        ctx.fillRect(cx, cy, 6, cardH);
+
+        // Frame number + drawer
+        ctx.fillStyle = isP1 ? "#C45628" : "#2A5D4E";
+        ctx.font = "600 13.5px ui-monospace, Menlo, Consolas, monospace";
+        ctx.fillText(`0${i + 1}A`, cx + 26, cy + 36);
+
+        ctx.fillStyle = "#5D605C";
+        ctx.font = "500 13.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.fillText(`由 ${playerName(entry.who)} 抽出`, cx + 68, cy + 36);
+
+        // Right side: Banana Crimson Stamp if secret, else subtle tag
+        if (topic.by) {
+          ctx.save();
+          ctx.translate(cx + cw - 76, cy + 44);
+          ctx.rotate(-0.11);
+          if (useExternalImages && ASSET_IMGS.stamp.complete && ASSET_IMGS.stamp.naturalWidth > 0) {
+            ctx.globalAlpha = 0.9;
+            ctx.drawImage(ASSET_IMGS.stamp, -54, -21, 108, 41);
+          } else {
+            ctx.strokeStyle = "#B33829";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-48, -16, 96, 32);
+            ctx.fillStyle = "#B33829";
+            ctx.font = "700 16px 'Songti SC', 'STSong', serif";
+            ctx.textAlign = "center";
+            ctx.fillText("私藏题", 0, 6);
+          }
+          ctx.restore();
+          ctx.textAlign = "left";
+        } else {
+          ctx.fillStyle = "#7E7F79";
+          ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(topic.tag, cx + cw - 22, cy + 36);
+          ctx.textAlign = "left";
+        }
+
+        // Topic Title
+        ctx.fillStyle = "#1C1E1C";
+        ctx.font = "700 25px 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', Georgia, serif";
+        ctx.fillText(topic.title, cx + 26, cy + 84);
+
+        // Description
+        ctx.fillStyle = "#4B4E4A";
+        ctx.font = "400 15.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        const lines = wrapLines(ctx, topic.desc, cw - 52);
+        lines.slice(0, 2).forEach((ln, idx) => {
+          ctx.fillText(ln, cx + 26, cy + 120 + idx * 24);
+        });
+      });
+
+      // Footer calm reminder
+      const fy = cardStartY + state.drawn.length * (cardH + cardGap) + 12;
+      ctx.strokeStyle = "rgba(28, 30, 28, 0.2)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(innerX + 38, fy);
+      ctx.lineTo(innerX + innerW - 38, fy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#4B4E4A";
+      ctx.font = "500 15px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("白天各自拍摄 · 晚上约定时间交换", W / 2, fy + 44);
+
+      ctx.fillStyle = "#8B8A82";
+      ctx.font = "600 11.5px ui-monospace, Menlo, Consolas, monospace";
+      ctx.fillText("ROLL 06  //  35MM PHOTO LIST", W / 2, H - 44);
+      ctx.textAlign = "left";
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function generatePoster() {
+      let dataUrl = "";
+      try {
+        dataUrl = drawPosterCore(true);
+      } catch (e) {
+        dataUrl = drawPosterCore(false);
+      }
+      document.getElementById("posterImg").src = dataUrl;
+      generatePoster._lastUrl = dataUrl;
+    }
+
+    // ===== Slide-Over Drawer (Slots & Anti-Spoiler Pool) =====
+    function renderDrawer() {
+      const slotsList = document.getElementById("drawerSlotsList");
+      slotsList.innerHTML = "";
+      const total = totalTarget();
+      const activeNextWho = (state.stage === "cover" || state.stage === "setup_p1" || state.stage === "handoff_to_p2_setup")
+        ? state.firstDrawer
+        : state.turnWho;
+      const otherWho = activeNextWho === 1 ? 2 : 1;
+      const activeRem = Math.max(0, state.per - state.drawn.filter(d => d.who === activeNextWho).length);
+
+      for (let i = 0; i < total; i++) {
+        const entry = state.drawn[i];
+        const row = document.createElement("div");
+        if (entry) {
+          const t = getTopicById(entry.id);
+          row.className = "slot-row filled";
+          row.innerHTML = `
+            <div class="slot-row-top">
+              <span class="slot-row-who ${entry.who === 2 ? "p2" : ""}">由 ${escapeHtml(playerName(entry.who))} 抽出</span>
+              <span>0${i + 1}A</span>
+            </div>
+            <div class="slot-row-title">${t ? escapeHtml(t.title) : ""}</div>
+            <div class="slot-row-desc">${t ? escapeHtml(t.desc) : ""}</div>
+            ${t && t.by ? `<span class="slot-row-secret">私藏题 · ${escapeHtml(playerName(t.by))}</span>` : ""}
+          `;
+        } else {
+          const expectedWho = (i - state.drawn.length) < activeRem ? activeNextWho : otherWho;
+          row.className = "slot-row";
+          row.innerHTML = `
+            <div class="slot-row-top">
+              <span class="slot-row-who ${expectedWho === 2 ? "p2" : ""}">待 ${escapeHtml(playerName(expectedWho))} 抽取</span>
+              <span>0${i + 1}A</span>
+            </div>
+            <div style="font-size:12px;color:var(--ink-soft);">等待显影</div>
+          `;
+        }
+        slotsList.appendChild(row);
+      }
+
+      // Pool Tab (Anti-Spoiler!)
+      const poolList = document.getElementById("drawerPoolList");
+      poolList.innerHTML = "";
+      const drawnIds = new Set(state.drawn.map(d => d.id));
+      const viewer = currentViewer();
+
+      state.secrets.forEach(s => {
+        const isDrawn = drawnIds.has(s.id);
+        const hidden = !isDrawn && viewer !== 0 && s.by !== viewer;
+        const row = document.createElement("div");
+        if (hidden) {
+          row.className = "pool-row locked";
+          row.innerHTML = `
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E8C784" stroke-width="1.8" style="margin-top:2px;flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div>
+              <div class="pool-row-title">${escapeHtml(playerName(s.by))} 的私藏题</div>
+              <div class="pool-row-desc">已封存，抽中并显影后才会显示</div>
+            </div>
+          `;
+        } else {
+          row.className = "pool-row";
+          row.innerHTML = `
+            <div style="flex:1;min-width:0;">
+              <div class="pool-row-title">${escapeHtml(s.title)} <span style="color:var(--crimson);font-size:11px;font-weight:500;">（${escapeHtml(playerName(s.by))} 私藏${isDrawn ? " · 已抽中" : ""}）</span></div>
+              <div class="pool-row-desc">${escapeHtml(s.desc)}</div>
+            </div>
+          `;
+        }
+        poolList.appendChild(row);
+      });
+
+      BUILTIN_TOPICS.forEach(t => {
+        const isEx = state.excluded.includes(t.id);
+        const isDrawn = drawnIds.has(t.id);
+        const row = document.createElement("div");
+        row.className = "pool-row" + (isEx ? " excluded" : "");
+        row.innerHTML = `
+          <input type="checkbox" ${!isEx ? "checked" : ""} ${isDrawn ? "disabled" : ""} />
+          <div style="flex:1;min-width:0;">
+            <div class="pool-row-title">${escapeHtml(t.title)} ${isDrawn ? '<span style="color:var(--amber);font-size:11px;">（已抽中）</span>' : ""}</div>
+            <div class="pool-row-desc">${escapeHtml(t.desc)}</div>
+          </div>
+        `;
+        const cb = row.querySelector("input");
+        cb.addEventListener("change", () => {
+          if (cb.checked) state.excluded = state.excluded.filter(id => id !== t.id);
+          else if (!state.excluded.includes(t.id)) state.excluded.push(t.id);
+          if (state.stage === "draw" && !pendingPick) {
+            dealBoard();
+            renderDeckScene(false);
+          }
+          updateProgressPill();
+          renderDrawer();
+        });
+        poolList.appendChild(row);
+      });
+    }
+
+    // ===== Events =====
+    document.getElementById("p1Input").addEventListener("input", e => { state.p1 = e.target.value; });
+    document.getElementById("p2Input").addEventListener("input", e => { state.p2 = e.target.value; });
+
+    document.querySelectorAll("#modeSwitchRow .mode-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.per = Number(btn.dataset.per);
+        document.querySelectorAll("#modeSwitchRow .mode-tab").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("coverMainTitle").textContent = state.per === 1 ? "两张底片" : "四张底片";
+        document.getElementById("coverSubTitle").textContent = state.per === 1 ? "各抽一题，晚上交换" : "各抽两题，晚上交换";
+        updateProgressPill(true);
+      });
+    });
+
+    document.getElementById("enterEnvelopeBtn").addEventListener("click", () => {
+      playTone("paper");
+      state.stage = "setup_p1";
+      renderAll();
+    });
+
+    document.getElementById("soundToggle").addEventListener("click", () => {
+      state.sound = !state.sound;
+      document.getElementById("soundIconOn").style.display = state.sound ? "block" : "none";
+      document.getElementById("soundIconOff").style.display = state.sound ? "none" : "block";
+      showToast(state.sound ? "已开启音效" : "已静音");
+    });
+
+    document.querySelectorAll(".idea-tag").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.getElementById("secretTitleInput").value = chip.dataset.t;
+        document.getElementById("secretDescInput").value = chip.dataset.d;
+        document.getElementById("secretTitleInput").focus();
+      });
+    });
+
+    document.getElementById("plantSecretBtn").addEventListener("click", () => {
+      const who = state.stage === "setup_p2" ? 2 : 1;
+      if (state.secrets.filter(s => s.by === who).length >= 3) {
+        showToast("每人最多放 3 道私藏题");
+        return;
+      }
+      const title = document.getElementById("secretTitleInput").value.trim();
+      const desc = document.getElementById("secretDescInput").value.trim() || "拍下此刻你觉得最有感觉的一个画面。";
+      if (!title) {
+        showToast("请先输入题目名称");
+        return;
+      }
+      const id = 1000 + Math.floor(Math.random() * 8900);
+      state.secrets.push({ id, by: who, tag: "私藏题", title, desc });
+      document.getElementById("secretTitleInput").value = "";
+      document.getElementById("secretDescInput").value = "";
+
+      // Physical paper-slip drop into envelope animation!
+      const slip = document.getElementById("paperSlipFly");
+      const envVis = document.getElementById("envelopeVisual");
+      slip.textContent = title;
+      slip.classList.remove("drop");
+      envVis.classList.remove("tuck");
+      void slip.offsetWidth;
+      slip.classList.add("drop");
+      envVis.classList.add("tuck");
+      playTone("paper");
+
+      renderEnvelopeScene(who);
+      updateProgressPill();
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", runPhysicalShuffle);
+    document.getElementById("randomPickBtn").addEventListener("click", runRoulettePick);
+    document.getElementById("quickDevelopBtn").addEventListener("click", completeDevelop);
+
+    document.getElementById("redrawBtn").addEventListener("click", () => {
+      if (redrawsLeft <= 0) return;
+      redrawsLeft--;
+      pendingPick = null;
+      playTone("paper");
+      dealBoard();
+      renderAll();
+      showToast("已重新洗牌，请再选一张");
+    });
+
+    document.getElementById("lockBtn").addEventListener("click", lockCurrentPick);
+
+    document.getElementById("continueLocalBtn").addEventListener("click", () => {
+      if (state.stage === "handoff_to_p2_setup") {
+        state.stage = "setup_p2";
+      } else if (state.stage === "handoff_draw") {
+        state.stage = "draw";
+        redrawsLeft = 1;
+        dealBoard();
+      }
+      renderAll();
+    });
+
+    document.getElementById("copyRelayLinkBtn").addEventListener("click", () => {
+      const url = buildShareUrl();
+      const text = state.stage === "handoff_to_p2_setup"
+        ? `我弄了个拍照抽签，你点开可以先加题，然后抽 ${state.per} 题发回给我：${url}`
+        : `我这边抽完 ${state.per} 题了，点开抽剩下的 ${totalTarget() - state.drawn.length} 题：${url}`;
+      copyText(text, "接力链接已复制");
+    });
+
+    document.getElementById("copyCodeBtn").addEventListener("click", () => {
+      copyText("CET6-" + encodeState(getTargetStageForRelay()), "离线暗号已复制");
+    });
+
+    document.getElementById("downloadPosterBtn").addEventListener("click", () => {
+      if (!generatePoster._lastUrl) return;
+      const a = document.createElement("a");
+      a.href = generatePoster._lastUrl;
+      a.download = `四张底片-${Date.now()}.png`;
+      a.click();
+      showToast("正在保存图片（微信内也可长按保存）");
+    });
+
+    document.getElementById("copyResultLinkBtn").addEventListener("click", () => {
+      copyText(`四张底片的选题都抽好了，点开看清单：${buildShareUrl()}`, "结果链接已复制");
+    });
+
+    document.getElementById("addRoundBtn").addEventListener("click", () => {
+      state.per = 2;
+      state.stage = "draw";
+      state.turnWho = state.firstDrawer;
+      redrawsLeft = 1;
+      dealBoard();
+      syncHash();
+      renderAll(true);
+    });
+
+    document.getElementById("toggleUndrawnBtn").addEventListener("click", () => {
+      const list = document.getElementById("undrawnList");
+      const open = list.classList.toggle("open");
+      document.getElementById("toggleUndrawnBtn").textContent = open ? "收起" : "展开看看";
+    });
+
+    function resetGame() {
+      state.stage = "cover";
+      state.turnWho = 2;
+      state.firstDrawer = 2;
+      state.drawn = [];
+      state.secrets = [];
+      pendingPick = null;
+      redrawsLeft = 1;
+      document.getElementById("relayStrip").classList.remove("show");
+      document.getElementById("infoDrawer").classList.remove("open");
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      renderAll(true);
+      showToast("已重置");
+    }
+
+    document.getElementById("resetAllBtn").addEventListener("click", resetGame);
+    document.getElementById("drawerResetBtn").addEventListener("click", resetGame);
+
+    // Drawer Controls
+    document.getElementById("openDrawerBtn").addEventListener("click", () => {
+      renderDrawer();
+      document.getElementById("infoDrawer").classList.add("open");
+    });
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+      document.getElementById("infoDrawer").classList.remove("open");
+    });
+    document.getElementById("infoDrawer").addEventListener("click", e => {
+      if (e.target.id === "infoDrawer") e.target.classList.remove("open");
+    });
+
+    document.querySelectorAll(".drawer-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".drawer-tab").forEach(t => t.classList.toggle("active", t === tab));
+        const isSlots = tab.dataset.tab === "slots";
+        document.getElementById("tabSlotsPanel").style.display = isSlots ? "block" : "none";
+        document.getElementById("tabPoolPanel").style.display = isSlots ? "none" : "block";
+      });
+    });
+
+    // Import Modal
+    function openImportModal() {
+      document.getElementById("infoDrawer").classList.remove("open");
+      document.getElementById("importInput").value = "";
+      document.getElementById("importModal").classList.add("open");
+    }
+    document.getElementById("coverImportBtn").addEventListener("click", openImportModal);
+    document.getElementById("drawerImportBtn").addEventListener("click", openImportModal);
+    document.getElementById("closeImportBtn").addEventListener("click", () => {
+      document.getElementById("importModal").classList.remove("open");
+    });
+    document.getElementById("importModal").addEventListener("click", e => {
+      if (e.target.id === "importModal") e.target.classList.remove("open");
+    });
+
+    document.getElementById("confirmImportBtn").addEventListener("click", () => {
+      const val = document.getElementById("importInput").value;
+      if (!val.trim()) return;
+      try {
+        applyImportedState(decodeState(val));
+        document.getElementById("importModal").classList.remove("open");
+        showToast("进度已同步");
+      } catch (e) {
+        showToast("未能识别该暗号，请确认复制完整");
+      }
+    });
+
+    document.getElementById("closeRelayStrip").addEventListener("click", () => {
+      document.getElementById("relayStrip").classList.remove("show");
+    });
+
+    function applyImportedState(imported) {
+      state.p1 = imported.p1;
+      state.p2 = imported.p2;
+      state.per = imported.per;
+      state.stage = imported.stage;
+      state.turnWho = imported.turnWho;
+      state.firstDrawer = imported.firstDrawer;
+      state.drawn = imported.drawn;
+      state.secrets = imported.secrets;
+      state.excluded = imported.excluded;
+      pendingPick = null;
+      redrawsLeft = 1;
+
+      if (state.stage === "handoff_to_p2_setup") state.stage = "setup_p2";
+      if (state.stage === "handoff_draw") state.stage = "draw";
+
+      const strip = document.getElementById("relayStrip");
+      const text = document.getElementById("relayStripText");
+      if (state.stage === "setup_p2") {
+        const p1Sec = state.secrets.filter(s => s.by === 1).length;
+        text.innerHTML = p1Sec > 0
+          ? `<strong>${escapeHtml(playerName(1))}</strong> 邀你抽签，并往题库里放了 <strong>${p1Sec} 道隐藏题</strong>。`
+          : `<strong>${escapeHtml(playerName(1))}</strong> 邀你一起抽签，先看看要不要加题，再抽 ${state.per} 题。`;
+        strip.classList.add("show");
+      } else if (state.stage === "draw" && state.drawn.length > 0) {
+        const prevWho = state.turnWho === 1 ? 2 : 1;
+        const remaining = totalTarget() - state.drawn.length;
+        text.innerHTML = `<strong>${escapeHtml(playerName(prevWho))}</strong> 已抽完前 ${state.drawn.length} 题，轮到 <strong>${escapeHtml(playerName(state.turnWho))}</strong> 抽剩下 ${remaining} 题。`;
+        strip.classList.add("show");
+      } else {
+        strip.classList.remove("show");
+      }
+
+      if (state.stage === "draw") dealBoard();
+      renderAll(true);
+    }
+
+    function loadFromHash() {
+      if (location.hash && location.hash.includes("s=")) {
+        try {
+          applyImportedState(decodeState(location.hash));
+          return true;
+        } catch (e) {
+          console.warn("Hash parse failed", e);
+        }
+      }
+      return false;
+    }
+
+    window.addEventListener("hashchange", () => { loadFromHash(); });
+
+    (function init() {
+      if (!loadFromHash()) {
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>
